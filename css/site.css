@@ -32,7 +32,7 @@ button, input, select, textarea { font: inherit; color: var(--ink); }
 .btn:disabled { opacity: .55; cursor: default; }
 
 /* Header */
-.demo-bar { background: var(--ink); color: var(--white); font-size: .87rem; padding: 7px var(--gutter); text-align: center; }
+.soon-bar { background: var(--ink); color: var(--white); font-size: .87rem; padding: 7px var(--gutter); text-align: center; }
 .site-head { position: sticky; top: 0; z-index: 1000; display: flex; align-items: center; gap: 28px; padding: 12px var(--gutter); background: var(--white); }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 700; font-stretch: 112%; font-size: 1.2rem; white-space: nowrap; }
 .brand svg { width: 34px; }
@@ -150,6 +150,8 @@ dialog::backdrop { background: rgb(10 37 71 / .6); }
 .choice { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 14px; text-align: left; padding: 14px 16px; margin-top: 10px; border: 1.5px solid #8799ad; border-radius: 8px; background: var(--white); cursor: pointer; }
 .choice:hover:not(:disabled) { border-color: var(--ink); background: var(--pale); }
 .choice:disabled { opacity: .55; cursor: default; }
+.choice[data-off] { opacity: 1; background: #eef1f4; border-color: var(--line); }
+.choice[data-off] b { color: var(--body); }
 .choice b { display: block; }
 .choice small { font-size: .9rem; color: var(--body); }
 .choice > span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }

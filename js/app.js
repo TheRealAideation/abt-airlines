@@ -7,7 +7,7 @@ const W = window.AbtWallet;
 /* ---------- Data ---------- */
 
 const RECIPIENT = '0x834F4FE6A07a9C8C67846Bb435D413e6033cd5cf';
-const WEI_PER_DOLLAR = 30000000000000n; // demo rate: $1 = 0.00003 ETH
+const WEI_PER_DOLLAR = 30000000000000n; // preview rate: $1 = 0.00003 ETH
 const FLIGHT_MINUTES = 690;
 const PRICE = 799;
 const HOURS_AHEAD = 8; // Milan is ahead of Missoula by this much for nearly all of the year
@@ -197,6 +197,7 @@ if (window.L) {
 /* ---------- Checkout ---------- */
 
 const dlg = $('checkout');
+const ledgerOk = W.hasLedgerSupport(); // false in Firefox, Safari and on phones
 let session = null;   // the connected wallet, from AbtWallet
 let trip = null;      // null when the dialog was opened only to connect a wallet
 let step = 1;
@@ -239,7 +240,7 @@ function render() {
     body = `<dl class="sum">${row(session.kind === 'ledger' ? T.ledger : T.browser, session.address)}</dl>`;
     foot = button('disconnect', T.disconnect, 'line') + button('close', T.done, 'solid');
   } else if (step === 2) {
-    body = [['ledger', T.ledger, T.ledgerSub], ['browser', T.browser, T.browserSub]].map(([k, a, b]) => `<button class="choice" type="button" data-pick="${k}"><span><b>${a}</b><small>${b}</small></span><span aria-hidden="true">→</span></button>`).join('');
+    body = [['ledger', T.ledger, ledgerOk ? T.ledgerSub : T.ledgerNeeds, !ledgerOk], ['browser', T.browser, T.browserSub]].map(([k, a, b, off]) => `<button class="choice" type="button" data-pick="${k}"${off ? ' disabled data-off' : ''}><span><b>${a}</b><small>${b}</small></span><span aria-hidden="true">${off ? '' : '→'}</span></button>`).join('');
     foot = trip ? button('back', T.back, 'quiet') : '';
   } else if (step === 3) {
     body = `${tripHtml}<dl class="sum">${row(T.from, session.address)}${row(T.to, RECIPIENT)}${row(T.network, T.networkName)}${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl>`;
@@ -258,7 +259,7 @@ const balanceText = (wei) => `${Number(W.formatEther(wei)).toLocaleString(lang =
 function setBusy(on) {
   busy = on;
   dlg.setAttribute('aria-busy', on);
-  dlg.querySelectorAll('button').forEach((b) => { b.disabled = on; });
+  dlg.querySelectorAll('button').forEach((b) => { b.disabled = on || 'off' in b.dataset; });
 }
 function openCheckout(t) {
   trip = t; paid = null; accounts = null;
@@ -343,6 +344,8 @@ function renderWalletButton() {
 }
 $('wallet-btn').onclick = () => openCheckout(null);
 document.querySelectorAll('[data-connect]').forEach((b) => { b.onclick = () => { session = null; renderWalletButton(); openCheckout(null); connect(b.dataset.connect); }; });
+
+if (!ledgerOk) { document.querySelector('[data-connect=ledger]').disabled = true; $('ledger-off').hidden = false; }
 
 W.onBrowserAccountChange(() => {
   if (session?.kind !== 'browser' || busy) return;
