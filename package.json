@@ -1,0 +1,16 @@
+{
+  "name": "abt-airlines",
+  "private": true,
+  "description": "AB&T Airlines website. Only the wallet bundle needs a build step.",
+  "scripts": {
+    "build": "esbuild src/wallet.js --bundle --minify --format=iife --global-name=AbtWallet --platform=browser --target=es2020 --inject:src/buffer-shim.js --define:global=globalThis --define:process.env.NODE_ENV='\"production\"' --outfile=js/wallet.bundle.js"
+  },
+  "devDependencies": {
+    "@ledgerhq/hw-app-eth": "^7.15.0",
+    "@ledgerhq/hw-transport-webhid": "^6.36.0",
+    "buffer": "^6.0.3",
+    "esbuild": "^0.28.2",
+    "ethers": "^6.18.0",
+    "leaflet": "^1.9.4"
+  }
+}

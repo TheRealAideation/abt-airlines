@@ -1,0 +1,371 @@
+'use strict';
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const W = window.AbtWallet;
+
+/* ---------- Data ---------- */
+
+const RECIPIENT = '0x834F4FE6A07a9C8C67846Bb435D413e6033cd5cf';
+const WEI_PER_DOLLAR = 30000000000000n; // demo rate: $1 = 0.00003 ETH
+const FLIGHT_MINUTES = 690;
+const PRICE = 799;
+const HOURS_AHEAD = 8; // Milan is ahead of Missoula by this much for nearly all of the year
+
+const flights = [
+  ['MSO', 'AB&T 001', '06:00'], ['MSO', 'AB&T 003', '14:00'], ['MSO', 'AB&T 005', '22:00'],
+  ['MXP', 'AB&T 002', '07:00'], ['MXP', 'AB&T 004', '13:30'], ['MXP', 'AB&T 006', '21:00'],
+].map(([from, number, departs]) => {
+  const [h, m] = departs.split(':').map(Number);
+  const end = h * 60 + m + FLIGHT_MINUTES + (from === 'MSO' ? 1 : -1) * HOURS_AHEAD * 60;
+  const two = (n) => String(n).padStart(2, '0');
+  return { from, to: from === 'MSO' ? 'MXP' : 'MSO', number, departs, arrives: `${two(Math.floor(end / 60) % 24)}:${two(end % 60)}`, nextDay: end >= 1440 };
+});
+
+const ROUTE_NM = 4490; // great-circle distance MSO to MXP, rounded
+const commons = 'https://commons.wikimedia.org/wiki/File:';
+const sa = (v) => ['CC BY-SA ' + v, `https://creativecommons.org/licenses/by-sa/${v}/`];
+const cc0 = ['CC0', 'https://creativecommons.org/publicdomain/zero/1.0/'];
+const jets = [
+  { name: 'Boeing 747-8 BBJ', img: 'bbj', nm: 8000, seats: 100, by: 'BriYYZ', lic: sa('2.0'), src: 'Qatar_Amiri_Flight_Boeing_747-8_VQ-BSK.jpg',
+    en: 'The business jet version of the 747: two decks, with room for bedrooms, offices and a dining room.', it: 'La versione business del 747: due ponti, con spazio per camere, uffici e sala da pranzo.' },
+  { name: 'Gulfstream G650ER', img: 'g650', nm: 7500, seats: 19, by: 'Windmemories', lic: sa('4.0'), src: '20240127_Gulfstream_G650ER_(B-602M)_landing_at_HGH_01.jpg',
+    en: 'A long-range favorite, known for its large oval windows and a top speed of Mach 0.925.', it: 'Un classico a lungo raggio, noto per i grandi finestrini ovali e la velocità massima di Mach 0,925.' },
+  { name: 'Bombardier Global 7500', img: 'global', nm: 7700, seats: 19, by: 'KeepPhlyingHigh', lic: cc0, src: 'N182QS-Global7500-120823.png',
+    en: 'Four separate living spaces, including a bedroom.', it: 'Quattro ambienti separati, compresa una camera.' },
+  { name: 'Dassault Falcon 8X', img: 'falcon', nm: 6450, seats: 16, by: 'New York-air', lic: sa('4.0'), src: 'F-WWQA_Dassault_Falcon_8X_3.jpg',
+    en: 'Three engines, and at home on shorter runways.', it: 'Tre motori, adatto anche a piste più corte.' },
+  { name: 'Cessna Citation Longitude', img: 'longitude', nm: 3500, seats: 12, by: 'Dltl2010', lic: cc0, src: 'N336ML_(3_Nov_2023).jpg',
+    en: 'Coast to coast with a flat floor and a quiet cabin.', it: 'Da costa a costa, con pavimento piatto e cabina silenziosa.' },
+  { name: 'Embraer Phenom 300', img: 'phenom', nm: 2000, seats: 10, by: 'Acroterion', lic: sa('4.0'), src: 'Flexjet_Embraer_Phenom_300_N387FX_BWI_MD1.jpg',
+    en: 'A light jet for short trips and small airports.', it: 'Un jet leggero per tratte brevi e aeroporti piccoli.' },
+];
+
+/* ---------- Language ---------- */
+
+let lang = 'en';
+try { if (localStorage.getItem('abt-lang') === 'it') lang = 'it'; } catch {}
+let T = ui[lang];
+const english = new Map();
+document.querySelectorAll('[data-i18n]').forEach((el) => english.set(el, el.textContent));
+const englishLabels = new Map();
+document.querySelectorAll('[data-i18n-label]').forEach((el) => englishLabels.set(el, el.getAttribute('aria-label')));
+
+function applyLanguage() {
+  T = ui[lang];
+  document.documentElement.lang = lang;
+  english.forEach((text, el) => { el.textContent = lang === 'it' ? it[el.dataset.i18n] : text; });
+  englishLabels.forEach((text, el) => el.setAttribute('aria-label', lang === 'it' ? it[el.dataset.i18nLabel] : text));
+  $('lang').textContent = lang === 'en' ? 'Italiano' : 'English';
+  $('lang').lang = lang === 'en' ? 'it' : 'en';
+  $('lang').setAttribute('aria-label', lang === 'en' ? 'Passa all’italiano' : 'Switch to English');
+  renderFlights(); renderJets(); renderWalletButton();
+}
+$('lang').onclick = () => {
+  lang = lang === 'en' ? 'it' : 'en';
+  try { localStorage.setItem('abt-lang', lang); } catch {}
+  applyLanguage();
+};
+
+const num = (n) => n.toLocaleString(lang === 'it' ? 'it-IT' : 'en-US', { useGrouping: 'always' });
+const eth = (wei) => { const s = W.formatEther(wei); return lang === 'it' ? s.replace('.', ',') : s; };
+const short = (a) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+
+/* ---------- Search and flights ---------- */
+
+const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = new Date();
+$('date').min = isoLocal(today);
+$('date').value = isoLocal(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 14));
+
+// Only two airports, so changing one sets the other.
+const other = (code) => (code === 'MSO' ? 'MXP' : 'MSO');
+$('from').onchange = () => { $('to').value = other($('from').value); renderFlights(); };
+$('to').onchange = () => { $('from').value = other($('to').value); renderFlights(); };
+$('swap').onclick = () => { $('from').value = $('to').value; $('from').onchange(); };
+$('date').onchange = $('pax').onchange = () => renderFlights();
+
+const longDate = (iso) => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(lang === 'it' ? 'it-IT' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+};
+const dateOk = () => $('date').value && $('date').value >= $('date').min;
+$('date').addEventListener('input', () => $('date').setCustomValidity(''));
+function requireDate() {
+  if (dateOk()) return true;
+  $('date').setCustomValidity(T.needDate);
+  $('date').reportValidity();
+  return false;
+}
+
+const timesHtml = (f) => `<div class="times">
+  <div><time>${f.departs}</time>${f.from}</div>
+  <div class="path">11h 30m, ${T.nonstop}<i></i></div>
+  <div><time>${f.arrives}${f.nextDay ? `<sup title="${T.nextDay}">+1</sup>` : ''}</time>${f.to}</div></div>`;
+
+function renderFlights() {
+  const from = $('from').value;
+  $('flights-title').textContent = T.route(T[from], T[other(from)]);
+  $('flights-sub').textContent = dateOk() ? T.sub(longDate($('date').value), Number($('pax').value)) : T.needDate;
+  $('flight-list').innerHTML = flights.map((f, i) => f.from !== from ? '' : `<li class="flight">${timesHtml(f)}
+    <div class="plane"><b>${esc(f.number)}</b>Airbus A350-900</div>
+    <div class="fare"><b>$${PRICE}</b>${T.perPerson}</div>
+    <button class="btn line" type="button" data-flight="${i}" aria-label="${T.select} ${esc(f.number)}, ${f.departs}">${T.select}</button></li>`).join('');
+}
+$('search').onsubmit = (e) => {
+  e.preventDefault();
+  if (!requireDate()) return;
+  renderFlights();
+  $('flights').scrollIntoView();
+  $('flights-title').focus({ preventScroll: true });
+};
+$('flight-list').onclick = (e) => {
+  const i = e.target.closest('[data-flight]')?.dataset.flight;
+  if (i && requireDate()) openCheckout({ flight: flights[i], date: $('date').value, pax: Number($('pax').value) });
+};
+
+/* ---------- Private jets ---------- */
+
+function renderJets() {
+  $('jets').innerHTML = jets.map((j, i) => `<article class="jet">
+    <img src="img/${j.img}.jpg" width="1200" height="800" loading="lazy" alt="${j.name}">
+    <h3>${j.name}</h3><p>${j[lang]} ${num(j.nm)} nm ${T.range}, ${T.seats(j.seats)}.</p>
+    <button type="button" data-jet="${i}" aria-label="${T.quote}: ${j.name}">${T.quote}</button></article>`).join('');
+  const max = 9200;
+  $('range').innerHTML = [...jets].sort((a, b) => b.nm - a.nm).map((j) => {
+    const w = (j.nm / max) * 100;
+    return `<div class="bar${j.nm < ROUTE_NM ? ' short' : ''}"><span>${j.name}</span><div><i style="width:${w}%"></i><b style="left:${w}%">${num(j.nm)}</b></div></div>`;
+  }).join('') + `<div class="mark" style="--at:${ROUTE_NM / max}"><span>${T.markLabel}, ${num(ROUTE_NM)}</span></div>`;
+}
+$('jets').onclick = (e) => {
+  const i = e.target.closest('[data-jet]')?.dataset.jet;
+  if (i) openContact(T.quoteSubject(jets[i].name));
+};
+$('credits').innerHTML = jets.map((j) => `<li><a href="${commons}${encodeURIComponent(j.src)}">${j.name}</a>, ${j.by}, <a href="${j.lic[1]}">${j.lic[0]}</a> (cropped and resized)</li>`).join('');
+
+/* ---------- Map ---------- */
+
+const MSO = [46.9163, -114.0906], MXP = [45.6306, 8.7281];
+const rad = Math.PI / 180;
+function greatCircle([lat1, lon1], [lat2, lon2], steps) {
+  const v = (la, lo) => [Math.cos(la * rad) * Math.cos(lo * rad), Math.cos(la * rad) * Math.sin(lo * rad), Math.sin(la * rad)];
+  const a = v(lat1, lon1), b = v(lat2, lon2), w = Math.acos(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]);
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const s = Math.sin((1 - i / steps) * w) / Math.sin(w), t = Math.sin((i / steps) * w) / Math.sin(w);
+    const [x, y, z] = [0, 1, 2].map((k) => s * a[k] + t * b[k]);
+    return [Math.atan2(z, Math.hypot(x, y)) / rad, Math.atan2(y, x) / rad];
+  });
+}
+if (window.L) {
+  const map = L.map('map', { scrollWheelZoom: false, zoomSnap: 0.25, minZoom: 1, maxZoom: 6, center: [60, -50], zoom: 2 });
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').addAttribution('Natural Earth');
+  L.geoJSON(window.LAND, { interactive: false, style: { fillColor: '#fff', fillOpacity: 1, color: '#8fb2ca', weight: 1 } }).addTo(map);
+  const path = greatCircle(MSO, MXP, 240);
+  const line = L.polyline(path, { color: '#c8102e', weight: 3 }).addTo(map);
+  const fit = () => map.fitBounds(line.getBounds(), { padding: [36, 36] });
+  fit();
+  const mapSize = new ResizeObserver(() => { map.invalidateSize({ animate: false }); fit(); });
+  mapSize.observe($('map'));
+  for (const [at, code, direction] of [[MSO, 'MSO', 'bottom'], [MXP, 'MXP', 'bottom']]) {
+    L.circleMarker(at, { radius: 7, color: '#0a2547', weight: 3, fillColor: '#fff', fillOpacity: 1 }).addTo(map)
+      .bindTooltip(code, { permanent: true, direction, offset: [0, 10], className: 'pin' });
+  }
+  const icon = L.divIcon({ className: 'plane-icon', iconSize: [34, 34], html: '<svg viewBox="0 0 24 24"><path fill="#0a2547" stroke="#fff" stroke-width=".8" d="M12 1.5c.9 0 1.5 1.2 1.5 3v4.6l8 5v2l-8-2.500v4.900l2.300 1.700v1.500L12 20.700l-3.800 1v-1.500l2.300-1.700v-4.900l-8 2.500v-2l8-5V4.500c0-1.800.6-3 1.500-3z"/></svg>' });
+  const plane = L.marker(path[120], { icon, interactive: false, keyboard: false }).addTo(map);
+  const place = (t, forward) => {
+    const k = Math.min(path.length - 2, Math.floor(t * (path.length - 1))), f = t * (path.length - 1) - k;
+    const [p, q] = [path[k], path[k + 1]];
+    plane.setLatLng([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]);
+    const A = map.latLngToLayerPoint(p), B = map.latLngToLayerPoint(q);
+    const svg = plane.getElement()?.firstElementChild;
+    if (svg) svg.style.transform = `rotate(${Math.atan2(B.y - A.y, B.x - A.x) / rad + (forward ? 90 : -90)}deg)`;
+  };
+  place(0.5, true);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const LEG = 16000;
+    let frame = 0;
+    const tick = (now) => {
+      const leg = now / LEG, forward = Math.floor(leg) % 2 === 0, t = leg % 1;
+      place(forward ? t : 1 - t, forward);
+      frame = requestAnimationFrame(tick);
+    };
+    const mapWatch = new IntersectionObserver(([e]) => { cancelAnimationFrame(frame); if (e.isIntersecting) frame = requestAnimationFrame(tick); });
+    mapWatch.observe($('map'));
+  }
+}
+
+/* ---------- Checkout ---------- */
+
+const dlg = $('checkout');
+let session = null;   // the connected wallet, from AbtWallet
+let trip = null;      // null when the dialog was opened only to connect a wallet
+let step = 1;
+let accounts = null;  // Ledger accounts to choose from
+let busy = false;
+let run = 0;          // rises whenever the dialog closes, so late replies are ignored
+let paid = null;
+
+const totalWei = () => BigInt(PRICE * trip.pax) * WEI_PER_DOLLAR;
+const row = (k, v, cls = '') => `<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`;
+const button = (act, text, cls) => `<button class="btn ${cls}" type="button" data-act="${act}">${text}</button>`;
+
+function message(text, kind = 'error', hash) {
+  const el = $('co-msg');
+  el.hidden = !text;
+  el.className = kind === 'info' ? 'msg info' : 'msg';
+  el.textContent = text || '';
+  if (hash) {
+    const a = document.createElement('a');
+    a.href = `${W.network.explorer}/tx/${hash}`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = short(hash);
+    el.append(' ', a);
+  }
+}
+const showError = (e) => { console.error(e); message(T.err[e?.code] || T.err.unknown, 'error', e?.hash); };
+
+function render() {
+  const titles = { 1: T.review, 2: accounts ? T.pickAccount : session ? T.connected : T.wallet, 3: T.confirm, 4: T.paid };
+  $('co-title').textContent = titles[step];
+  $('steps').hidden = !trip || step === 4;
+  $('steps').innerHTML = [T.s1, T.s2, T.s3].map((s, i) => `<li class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}"${i + 1 === step ? ' aria-current="step"' : ''}>${s}</li>`).join('');
+  const tripHtml = trip ? `<div class="trip"><p>${longDate(trip.date)}, ${esc(trip.flight.number)}</p>${timesHtml(trip.flight)}</div>` : '';
+  let body = '', foot = '';
+  if (step === 1) {
+    body = `${tripHtml}<dl class="sum">${row(T.fare, `${trip.pax} × $${PRICE} = $${num(trip.pax * PRICE)}`)}${row(T.feeRow, T.feeText)}${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl><p class="note">${T.rate}</p>`;
+    foot = button('next', T.next, 'solid') + button('close', T.cancel, 'quiet');
+  } else if (step === 2 && accounts) {
+    body = accounts.map((a, i) => `<button class="choice" type="button" data-account="${i}"><span><b>${T.account(a.index + 1)}</b><small>${short(a.address)}</small></span><span data-balance="${i}">${a.balance == null ? '' : balanceText(a.balance)}</span></button>`).join('');
+    foot = button('change', T.back, 'quiet');
+  } else if (step === 2 && session) {
+    body = `<dl class="sum">${row(session.kind === 'ledger' ? T.ledger : T.browser, session.address)}</dl>`;
+    foot = button('disconnect', T.disconnect, 'line') + button('close', T.done, 'solid');
+  } else if (step === 2) {
+    body = [['ledger', T.ledger, T.ledgerSub], ['browser', T.browser, T.browserSub]].map(([k, a, b]) => `<button class="choice" type="button" data-pick="${k}"><span><b>${a}</b><small>${b}</small></span><span aria-hidden="true">→</span></button>`).join('');
+    foot = trip ? button('back', T.back, 'quiet') : '';
+  } else if (step === 3) {
+    body = `${tripHtml}<dl class="sum">${row(T.from, session.address)}${row(T.to, RECIPIENT)}${row(T.network, T.networkName)}${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl>`;
+    foot = button('pay', T.pay(eth(totalWei())), 'solid') + button('change', T.change, 'quiet');
+  } else {
+    body = `<br>${tripHtml}<dl class="sum">${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl><p><a href="${W.network.explorer}/tx/${encodeURIComponent(paid)}" target="_blank" rel="noopener">${T.tx}</a></p>`;
+    foot = button('close', T.done, 'solid');
+  }
+  $('co-body').innerHTML = body;
+  $('co-foot').innerHTML = foot;
+  message('');
+}
+function go(n) { step = n; render(); $('co-title').focus(); }
+const balanceText = (wei) => `${Number(W.formatEther(wei)).toLocaleString(lang === 'it' ? 'it-IT' : 'en-US', { maximumFractionDigits: 4 })} ETH`;
+
+function setBusy(on) {
+  busy = on;
+  dlg.setAttribute('aria-busy', on);
+  dlg.querySelectorAll('button').forEach((b) => { b.disabled = on; });
+}
+function openCheckout(t) {
+  trip = t; paid = null; accounts = null;
+  step = t ? 1 : 2;
+  render();
+  if (!dlg.open) dlg.showModal();
+  $('co-title').focus();
+}
+function afterConnect() {
+  accounts = null;
+  renderWalletButton();
+  if (trip) go(3); else dlg.close();
+}
+
+async function connect(kind) {
+  const mine = run;
+  message(kind === 'ledger' ? T.reading : T.connectingBrowser, 'info');
+  setBusy(true);
+  try {
+    if (kind === 'ledger') {
+      const found = await W.listLedgerAccounts();
+      if (mine !== run) return;
+      setBusy(false);
+      accounts = found;
+      go(2);
+      found.forEach(async (a, i) => {
+        a.balance = await W.balanceOf(a.address).catch(() => null);
+        const el = dlg.querySelector(`[data-balance="${i}"]`);
+        if (accounts === found && el && a.balance != null) el.textContent = balanceText(a.balance);
+      });
+    } else {
+      const s = await W.connectBrowserWallet();
+      if (mine !== run) return;
+      session = s;
+      setBusy(false);
+      afterConnect();
+    }
+  } catch (e) {
+    if (mine !== run) return;
+    setBusy(false);
+    showError(e);
+  }
+}
+
+async function pay() {
+  message(session.kind === 'ledger' ? T.approveLedger : T.approveBrowser, 'info');
+  setBusy(true);
+  try {
+    paid = await session.send(RECIPIENT, totalWei());
+  } catch (e) {
+    setBusy(false);
+    showError(e);
+    return;
+  }
+  setBusy(false);
+  go(4);
+  const hash = paid;
+  message(T.waiting, 'info');
+  let text = T.confirmed, kind = 'info';
+  try { await W.waitForReceipt(hash); } catch (e) { if (e.code === 'reverted') { text = T.err.reverted; kind = 'error'; } else text = T.slow; }
+  if (step === 4 && paid === hash) message(text, kind);
+}
+
+dlg.onclick = (e) => {
+  const b = e.target.closest('button');
+  if (!b || busy) return;
+  if (b.dataset.pick) return connect(b.dataset.pick);
+  if (b.dataset.account) { session = W.useLedgerAccount(accounts[b.dataset.account]); return afterConnect(); }
+  const act = b.dataset.act;
+  if (act === 'next') go(session ? 3 : 2);
+  if (act === 'back') go(1);
+  if (act === 'pay') pay();
+  if (act === 'close') dlg.close();
+  if (act === 'change' || act === 'disconnect') { session = null; accounts = null; renderWalletButton(); go(2); }
+};
+// While a wallet has a payment open, closing would hide its outcome.
+dlg.addEventListener('cancel', (e) => { if (busy) e.preventDefault(); });
+dlg.addEventListener('close', () => { run++; accounts = null; busy = false; });
+
+function renderWalletButton() {
+  $('wallet-btn').textContent = session ? short(session.address) : T.connect;
+}
+$('wallet-btn').onclick = () => openCheckout(null);
+document.querySelectorAll('[data-connect]').forEach((b) => { b.onclick = () => { session = null; renderWalletButton(); openCheckout(null); connect(b.dataset.connect); }; });
+
+W.onBrowserAccountChange(() => {
+  if (session?.kind !== 'browser' || busy) return;
+  session = null; // the visitor changed account in the extension, so ask again
+  renderWalletButton();
+  if (dlg.open && step < 4) go(trip && step === 1 ? 1 : 2);
+});
+
+/* ---------- Contact, menu ---------- */
+
+function openContact(subject = '') { $('ct-subject').value = subject; $('contact').showModal(); }
+document.querySelectorAll('[data-contact]').forEach((b) => { b.onclick = () => openContact(); });
+$('contact-form').onsubmit = (e) => {
+  e.preventDefault();
+  const q = new URLSearchParams({ title: $('ct-subject').value, body: $('ct-message').value });
+  window.open(`https://github.com/addiboyer24/Addi-Tommy/issues/new?${q}`, '_blank', 'noopener');
+  $('contact').close();
+};
+document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { if (!busy) b.closest('dialog').close(); }));
+
+const menu = (open) => { $('nav').classList.toggle('open', open); $('menu').setAttribute('aria-expanded', open); };
+$('menu').onclick = () => menu(!$('nav').classList.contains('open'));
+$('nav').onclick = (e) => { if (e.target.closest('a')) menu(false); };
+
+applyLanguage();
+}
