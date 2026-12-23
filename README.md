@@ -1,8 +1,8 @@
 # AB&T Airlines
 
-A demo airline website by Addison and Tommy: flight schedule, private jet charter, route map and a crypto checkout, in English and Italian. No real flights are sold.
+A demo airline website by Addison and Tommy, from Boyer, LLC, the company behind [Aideation](https://therealaideation.github.io/aideation-platform/): flight schedule, private jet charter, route map and a crypto checkout, in English and Italian. No real flights are sold.
 
-Live site: https://addiboyer24.github.io/Addi-Tommy/
+Live site: https://therealaideation.github.io/abt-airlines/
 
 ## Run it locally
 

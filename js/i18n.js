@@ -26,7 +26,7 @@ const it = {
   aboutText: 'AB&T è stata fondata da Addison Boyer, Asia, Brad e Tommy per unire due luoghi a cui tengono: il Montana occidentale e il nord Italia.',
   contact: 'Contattaci', fact1: 'voli al giorno', fact2: 'in volo', fact3: 'scali', footer: 'Piè di pagina',
   footDemo: 'AB&T Airlines è un progetto dimostrativo studentesco e non un vettore aereo. Non vende biglietti e non ha legami con i costruttori o gli operatori degli aerei mostrati.',
-  credits: 'Crediti fotografici', close: 'Chiudi', subject: 'Oggetto', message: 'Messaggio',
+  parent: 'Una società di Boyer, LLC, insieme ad', credits: 'Crediti fotografici', close: 'Chiudi', subject: 'Oggetto', message: 'Messaggio',
   contactNote: 'Si aprirà una bozza sulla nostra pagina GitHub pubblica, da controllare e pubblicare. Non inserire dati privati.', contactSend: 'Continua su GitHub',
 };
 

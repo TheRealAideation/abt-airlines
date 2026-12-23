@@ -358,7 +358,7 @@ document.querySelectorAll('[data-contact]').forEach((b) => { b.onclick = () => o
 $('contact-form').onsubmit = (e) => {
   e.preventDefault();
   const q = new URLSearchParams({ title: $('ct-subject').value, body: $('ct-message').value });
-  window.open(`https://github.com/addiboyer24/Addi-Tommy/issues/new?${q}`, '_blank', 'noopener');
+  window.open(`https://github.com/TheRealAideation/abt-airlines/issues/new?${q}`, '_blank', 'noopener');
   $('contact').close();
 };
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { if (!busy) b.closest('dialog').close(); }));
