@@ -8,6 +8,9 @@ const W = window.AbtWallet;
 
 const RECIPIENT = '0x834F4FE6A07a9C8C67846Bb435D413e6033cd5cf';
 const WEI_PER_DOLLAR = 30000000000000n; // preview rate: $1 = 0.00003 ETH
+// Project ID from https://dashboard.reown.com (free, and public by design).
+// While it is empty, the option to connect through Ledger's desktop app stays hidden.
+const WALLETCONNECT_PROJECT_ID = '70e4dd3481e70f2043f96880ed982fd9';
 const FLIGHT_MINUTES = 690;
 const PRICE = 799;
 const HOURS_AHEAD = 8; // Milan is ahead of Missoula by this much for nearly all of the year
@@ -202,6 +205,7 @@ let session = null;   // the connected wallet, from AbtWallet
 let trip = null;      // null when the dialog was opened only to connect a wallet
 let step = 1;
 let accounts = null;  // Ledger accounts to choose from
+let pairing = null;   // link that Ledger's desktop app opens to connect
 let busy = false;
 let run = 0;          // rises whenever the dialog closes, so late replies are ignored
 let paid = null;
@@ -224,7 +228,7 @@ function message(text, kind = 'error', hash) {
 const showError = (e) => { console.error(e); message(T.err[e?.code] || T.err.unknown, 'error', e?.hash); };
 
 function render() {
-  const titles = { 1: T.review, 2: accounts ? T.pickAccount : session ? T.connected : T.wallet, 3: T.confirm, 4: T.paid };
+  const titles = { 1: T.review, 2: pairing ? T.appTitle : accounts ? T.pickAccount : session ? T.connected : T.wallet, 3: T.confirm, 4: T.paid };
   $('co-title').textContent = titles[step];
   $('steps').hidden = !trip || step === 4;
   $('steps').innerHTML = [T.s1, T.s2, T.s3].map((s, i) => `<li class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}"${i + 1 === step ? ' aria-current="step"' : ''}>${s}</li>`).join('');
@@ -236,11 +240,14 @@ function render() {
   } else if (step === 2 && accounts) {
     body = accounts.map((a, i) => `<button class="choice" type="button" data-account="${i}"><span><b>${T.account(a.index + 1)}</b><small>${short(a.address)}</small></span><span data-balance="${i}">${a.balance == null ? '' : balanceText(a.balance)}</span></button>`).join('');
     foot = button('change', T.back, 'quiet');
+  } else if (step === 2 && pairing) {
+    body = `<ol class="how"><li>${T.app1}</li><li>${T.app2}</li><li>${T.app3}</li></ol><p class="note">${T.appNote}</p>`;
+    foot = `<a class="btn solid" id="open-app" href="${esc(`ledgerlive://wc?uri=${encodeURIComponent(pairing)}`)}">${T.appOpen}</a>` + button('copy', T.appCopy, 'line') + button('change', T.back, 'quiet');
   } else if (step === 2 && session) {
-    body = `<dl class="sum">${row(session.kind === 'ledger' ? T.ledger : T.browser, session.address)}</dl>`;
+    body = `<dl class="sum">${row({ ledger: T.ledger, ledgerApp: T.app, browser: T.browser }[session.kind], session.address)}</dl>`;
     foot = button('disconnect', T.disconnect, 'line') + button('close', T.done, 'solid');
   } else if (step === 2) {
-    body = [['ledger', T.ledger, ledgerOk ? T.ledgerSub : T.ledgerNeeds, !ledgerOk], ['browser', T.browser, T.browserSub]].map(([k, a, b, off]) => `<button class="choice" type="button" data-pick="${k}"${off ? ' disabled data-off' : ''}><span><b>${a}</b><small>${b}</small></span><span aria-hidden="true">${off ? '' : '→'}</span></button>`).join('');
+    body = [['ledger', T.ledger, ledgerOk ? T.ledgerSub : T.ledgerNeeds, !ledgerOk], ...(WALLETCONNECT_PROJECT_ID ? [['ledgerApp', T.app, T.appSub]] : []), ['browser', T.browser, T.browserSub]].map(([k, a, b, off]) => `<button class="choice" type="button" data-pick="${k}"${off ? ' disabled data-off' : ''}><span><b>${a}</b><small>${b}</small></span><span aria-hidden="true">${off ? '' : '→'}</span></button>`).join('');
     foot = trip ? button('back', T.back, 'quiet') : '';
   } else if (step === 3) {
     body = `${tripHtml}<dl class="sum">${row(T.from, session.address)}${row(T.to, RECIPIENT)}${row(T.network, T.networkName)}${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl>`;
@@ -274,7 +281,48 @@ function afterConnect() {
   if (trip) go(3); else dlg.close();
 }
 
+let appLibrary;
+const loadAppLibrary = () => (appLibrary ??= new Promise((done, failed) => {
+  const s = document.createElement('script');
+  s.src = 'js/walletconnect.bundle.js';
+  s.onload = () => done(window.AbtWalletConnect);
+  s.onerror = () => { appLibrary = undefined; s.remove(); failed(Object.assign(new Error('appOffline'), { code: 'appOffline' })); };
+  document.head.append(s);
+}));
+
+async function connectApp() {
+  const mine = ++run;
+  message(T.appStarting, 'info');
+  setBusy(true);
+  try {
+    const lib = await loadAppLibrary();
+    let mySession;
+    const { uri, approved } = await lib.connectLedgerApp({
+      projectId: WALLETCONNECT_PROJECT_ID, chainId: W.network.chainId,
+      onEnd: () => { if (session && session === mySession && !busy) { session = null; renderWalletButton(); if (dlg.open && step < 4) go(trip && step === 1 ? 1 : 2); } },
+    });
+    // Approved after the visitor went back or closed the dialog: end it again.
+    approved.then((s) => { if (mine !== run) s.close(); }, () => {});
+    if (mine !== run) return;
+    setBusy(false);
+    pairing = uri;
+    go(2);
+    mySession = await approved;
+    if (mine !== run) return;
+    pairing = null;
+    session = mySession;
+    afterConnect();
+  } catch (e) {
+    if (mine !== run) return;
+    setBusy(false);
+    pairing = null;
+    go(2);
+    showError(e);
+  }
+}
+
 async function connect(kind) {
+  if (kind === 'ledgerApp') return connectApp();
   const mine = run;
   message(kind === 'ledger' ? T.reading : T.connectingBrowser, 'info');
   setBusy(true);
@@ -305,7 +353,7 @@ async function connect(kind) {
 }
 
 async function pay() {
-  message(session.kind === 'ledger' ? T.approveLedger : T.approveBrowser, 'info');
+  message({ ledger: T.approveLedger, ledgerApp: T.approveApp, browser: T.approveBrowser }[session.kind], 'info');
   setBusy(true);
   try {
     paid = await session.send(RECIPIENT, totalWei());
@@ -333,18 +381,20 @@ dlg.onclick = (e) => {
   if (act === 'back') go(1);
   if (act === 'pay') pay();
   if (act === 'close') dlg.close();
-  if (act === 'change' || act === 'disconnect') { session = null; accounts = null; renderWalletButton(); go(2); }
+  if (act === 'copy') navigator.clipboard.writeText(pairing).then(() => message(T.appCopied, 'info'), () => message(pairing, 'info'));
+  if (act === 'change' || act === 'disconnect') { run++; session?.close?.(); session = null; accounts = null; pairing = null; renderWalletButton(); go(2); }
 };
 // While a wallet has a payment open, closing would hide its outcome.
 dlg.addEventListener('cancel', (e) => { if (busy) e.preventDefault(); });
-dlg.addEventListener('close', () => { run++; accounts = null; busy = false; });
+dlg.addEventListener('close', () => { run++; accounts = null; pairing = null; busy = false; });
 
 function renderWalletButton() {
   $('wallet-btn').textContent = session ? short(session.address) : T.connect;
 }
 $('wallet-btn').onclick = () => openCheckout(null);
-document.querySelectorAll('[data-connect]').forEach((b) => { b.onclick = () => { session = null; renderWalletButton(); openCheckout(null); connect(b.dataset.connect); }; });
+document.querySelectorAll('[data-connect]').forEach((b) => { b.onclick = () => { session?.close?.(); session = null; renderWalletButton(); openCheckout(null); connect(b.dataset.connect); }; });
 
+$('ledger-app').hidden = !WALLETCONNECT_PROJECT_ID;
 if (!ledgerOk) { document.querySelector('[data-connect=ledger]').disabled = true; $('ledger-off').hidden = false; }
 
 W.onBrowserAccountChange(() => {

@@ -111,7 +111,9 @@ input, select, textarea { width: 100%; min-height: 48px; padding: 10px 12px; bor
 .wallets article { background: var(--white); color: var(--body); border-radius: 8px; padding: 28px; display: flex; flex-direction: column; gap: 14px; }
 .wallets ul { padding-left: 1.1em; display: grid; gap: 8px; margin-bottom: 8px; }
 .wallets li::marker { color: var(--red); }
+
 .wallets .btn { margin-top: auto; align-self: start; white-space: normal; }
+.wallets .btn + .btn { margin-top: 0; }
 
 /* About */
 .about { display: grid; grid-template-columns: 1fr 1.2fr; gap: 40px 64px; align-items: center; }
@@ -155,6 +157,8 @@ dialog::backdrop { background: rgb(10 37 71 / .6); }
 .choice b { display: block; }
 .choice small { font-size: .9rem; color: var(--body); }
 .choice > span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.how { padding-left: 1.3em; display: grid; gap: 10px; margin: 18px 0; color: var(--ink); }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .msg { margin-top: 16px; padding: 12px 14px; border-radius: 6px; background: #fdecee; color: #8a0a20; }
 .msg.info { background: var(--pale); color: var(--ink); }
 #contact-form { display: grid; gap: 16px; margin-top: 16px; }

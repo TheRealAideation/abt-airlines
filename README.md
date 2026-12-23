@@ -20,10 +20,11 @@ Wallets need HTTPS or `localhost`; opening `index.html` directly from disk is no
 | `js/app.js` | Flights, jets, map and checkout |
 | `js/i18n.js` | Italian text, and script text in both languages |
 | `src/wallet.js` | Wallet code: MetaMask and Ledger |
-| `js/wallet.bundle.js` | Built from `src/wallet.js`; don't edit by hand |
+| `src/walletconnect.js` | Connection to Ledger's desktop app |
+| `js/*.bundle.js` | Built from `src/`; don't edit by hand |
 | `js/land.js` | Coastlines for the map (Natural Earth, public domain) |
 
-After changing `src/wallet.js`, rebuild the bundle and commit it:
+After changing anything in `src/`, rebuild the bundles and commit them:
 
     npm install
     npm run build
@@ -32,7 +33,10 @@ After changing `src/wallet.js`, rebuild the bundle and commit it:
 
 Payments use Sepolia, an Ethereum test network, so the ETH has no value. The network is set in one place, at the top of `src/wallet.js`. The receiving address and preview exchange rate are at the top of `js/app.js`.
 
-To pay with a Ledger you need Chrome, Edge or Opera on a computer. Connect by USB, unlock the device, open the Ethereum app, and close Ledger's desktop app.
+There are two ways to pay with a Ledger:
+
+- **By USB**, in Chrome, Edge or Opera on a computer. Unlock the device, open the Ethereum app, and close Ledger's desktop app.
+- **Through Ledger's desktop app**, in any browser, using WalletConnect. The app needs an Ethereum Sepolia account. The WalletConnect project ID is at the top of `js/app.js`; its allowed domains are managed at https://dashboard.reown.com.
 
 ## Photos
 
