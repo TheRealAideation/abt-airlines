@@ -4,6 +4,7 @@ import { SignClient } from '@walletconnect/sign-client';
 import { getAddress } from 'ethers';
 
 const fail = (code, cause) => Object.assign(new Error(code), { code, cause });
+const MAINNET = 'eip155:1';
 const REASON = { code: 6000, message: 'User disconnected.' };
 let ready;
 
@@ -18,6 +19,8 @@ function translate(e) {
 
 // Resolves to { uri, approved }. `approved` settles when the visitor answers in Ledger's app.
 export async function connectLedgerApp({ projectId, chainId, onEnd }) {
+  // Accepting regular Ethereum accounts lets visitors connect one they already have.
+  // Payments are only ever requested on `chain`, the test network.
   const chain = `eip155:${chainId}`;
   let client, uri, approval;
   try {
@@ -32,7 +35,7 @@ export async function connectLedgerApp({ projectId, chainId, onEnd }) {
     // One wallet at a time: close sessions left from earlier visits.
     await Promise.all(client.session.getAll().map((s) => client.disconnect({ topic: s.topic, reason: REASON }).catch(() => {})));
     ({ uri, approval } = await client.connect({
-      optionalNamespaces: { eip155: { chains: [chain], methods: ['eth_sendTransaction'], events: ['accountsChanged', 'chainChanged'] } },
+      optionalNamespaces: { eip155: { chains: [MAINNET, chain], methods: ['eth_sendTransaction'], events: ['accountsChanged', 'chainChanged'] } },
     }));
   } catch (e) {
     if (!client) ready = undefined;
@@ -43,15 +46,20 @@ export async function connectLedgerApp({ projectId, chainId, onEnd }) {
     let s;
     try { s = await approval(); } catch (e) { throw translate(e); }
     const close = () => client.disconnect({ topic: s.topic, reason: REASON }).catch(() => {});
-    const account = s.namespaces.eip155?.accounts.find((a) => a.startsWith(chain + ':'));
-    if (!account) { close(); throw fail('appNoSepolia'); }
-    const address = getAddress(account.slice(chain.length + 1));
+    const shared = s.namespaces.eip155?.accounts ?? [];
+    const on = (c) => shared.find((a) => a.startsWith(c + ':'));
+    const account = on(chain) ?? on(MAINNET);
+    if (!account) { close(); throw fail('appNoAccount'); }
+    const address = getAddress(account.split(':')[2]);
+    const canPay = Boolean(on(chain));
     client.on('session_delete', ({ topic }) => { if (topic === s.topic) onEnd?.(); });
     return {
       kind: 'ledgerApp',
       address,
       close,
+      canPay,
       async send(to, wei) {
+        if (!canPay) throw fail('appNoSepolia');
         try {
           return await client.request({
             topic: s.topic, chainId: chain,

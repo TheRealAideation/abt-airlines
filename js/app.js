@@ -247,11 +247,14 @@ function render() {
     body = `<dl class="sum">${row({ ledger: T.ledger, ledgerApp: T.app, browser: T.browser }[session.kind], session.address)}</dl>`;
     foot = button('disconnect', T.disconnect, 'line') + button('close', T.done, 'solid');
   } else if (step === 2) {
-    body = [['ledger', T.ledger, ledgerOk ? T.ledgerSub : T.ledgerNeeds, !ledgerOk], ...(WALLETCONNECT_PROJECT_ID ? [['ledgerApp', T.app, T.appSub]] : []), ['browser', T.browser, T.browserSub]].map(([k, a, b, off]) => `<button class="choice" type="button" data-pick="${k}"${off ? ' disabled data-off' : ''}><span><b>${a}</b><small>${b}</small></span><span aria-hidden="true">${off ? '' : '→'}</span></button>`).join('');
+    body = [...(WALLETCONNECT_PROJECT_ID ? [['ledgerApp', T.app, T.appSub]] : []), ['ledger', T.ledger, ledgerOk ? T.ledgerSub : T.ledgerNeeds, !ledgerOk], ['browser', T.browser, T.browserSub]].map(([k, a, b, off]) => `<button class="choice" type="button" data-pick="${k}"${off ? ' disabled data-off' : ''}><span><b>${a}</b><small>${b}</small></span><span aria-hidden="true">${off ? '' : '→'}</span></button>`).join('');
     foot = trip ? button('back', T.back, 'quiet') : '';
   } else if (step === 3) {
     body = `${tripHtml}<dl class="sum">${row(T.from, session.address)}${row(T.to, RECIPIENT)}${row(T.network, T.networkName)}${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl>`;
-    foot = button('pay', T.pay(eth(totalWei())), 'solid') + button('change', T.change, 'quiet');
+    if (session.canPay === false) {
+      body = `${tripHtml}<dl class="sum">${row(T.connected, session.address)}${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl><p class="msg info">${T.appNeedsTest}</p>`;
+      foot = button('reconnect', T.appAgain, 'solid') + button('close', T.done, 'quiet');
+    } else foot = button('pay', T.pay(eth(totalWei())), 'solid') + button('change', T.change, 'quiet');
   } else {
     body = `<br>${tripHtml}<dl class="sum">${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl><p><a href="${W.network.explorer}/tx/${encodeURIComponent(paid)}" target="_blank" rel="noopener">${T.tx}</a></p>`;
     foot = button('close', T.done, 'solid');
@@ -381,6 +384,7 @@ dlg.onclick = (e) => {
   if (act === 'back') go(1);
   if (act === 'pay') pay();
   if (act === 'close') dlg.close();
+  if (act === 'reconnect') { session.close(); session = null; renderWalletButton(); go(2); connect('ledgerApp'); }
   if (act === 'copy') navigator.clipboard.writeText(pairing).then(() => message(T.appCopied, 'info'), () => message(pairing, 'info'));
   if (act === 'change' || act === 'disconnect') { run++; session?.close?.(); session = null; accounts = null; pairing = null; renderWalletButton(); go(2); }
 };

@@ -36,7 +36,7 @@ Payments use Sepolia, an Ethereum test network, so the ETH has no value. The net
 There are two ways to pay with a Ledger:
 
 - **By USB**, in Chrome, Edge or Opera on a computer. Unlock the device, open the Ethereum app, and close Ledger's desktop app.
-- **Through Ledger's desktop app**, in any browser, using WalletConnect. The app needs an Ethereum Sepolia account. The WalletConnect project ID is at the top of `js/app.js`; its allowed domains are managed at https://dashboard.reown.com.
+- **Through Ledger's desktop app**, in any browser, using WalletConnect. Any Ethereum account can connect; paying needs an Ethereum Sepolia account, because the site never requests real ETH. The WalletConnect project ID is at the top of `js/app.js`; its allowed domains are managed at https://dashboard.reown.com.
 
 ## Photos
 
