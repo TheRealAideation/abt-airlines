@@ -11,6 +11,8 @@ const WEI_PER_DOLLAR = 30000000000000n; // preview rate: $1 = 0.00003 ETH
 // Project ID from https://dashboard.reown.com (free, and public by design).
 // While it is empty, the option to connect through Ledger's desktop app stays hidden.
 const WALLETCONNECT_PROJECT_ID = '70e4dd3481e70f2043f96880ed982fd9';
+// Access key from https://web3forms.com (public by design). It decides which inbox gets messages.
+const WEB3FORMS_ACCESS_KEY = '0ba08863-a094-4931-8885-07d0564ff4b4';
 const FLIGHT_MINUTES = 690;
 const PRICE = 799;
 const HOURS_AHEAD = 8; // Milan is ahead of Missoula by this much for nearly all of the year
@@ -142,7 +144,7 @@ function renderJets() {
 }
 $('jets').onclick = (e) => {
   const i = e.target.closest('[data-jet]')?.dataset.jet;
-  if (i) openContact(T.quoteSubject(jets[i].name));
+  if (i) openContact(jets[i]);
 };
 $('credits').innerHTML = jets.map((j) => `<li><a href="${commons}${encodeURIComponent(j.src)}">${j.name}</a>, ${j.by}, <a href="${j.lic[1]}">${j.lic[0]}</a> (cropped and resized)</li>`).join('');
 
@@ -415,13 +417,61 @@ W.onBrowserAccountChange(() => {
 
 /* ---------- Contact, navigation ---------- */
 
-function openContact(subject = '') { $('ct-subject').value = subject; $('contact').showModal(); }
+const contactForm = $('contact-form');
+const field = (name) => contactForm.elements.namedItem(name);
+let askedJet = null; // the jet being asked about, or null for a general message
+let sending = false;
+
+function contactMessage(text) { $('ct-msg').hidden = !text; $('ct-msg').textContent = text; }
+function openContact(jet = null) {
+  askedJet = jet;
+  $('ct-title').textContent = jet ? T.askTitle(jet.name) : T.contact;
+  $('ct-message-label').textContent = jet ? T.askMessage : T.message;
+  $('ct-subject-row').hidden = field('subject').disabled = Boolean(jet);
+  $('ct-trip').hidden = field('date').disabled = field('passengers').disabled = !jet;
+  field('date').min = isoLocal(new Date());
+  if (jet) field('passengers').max = jet.seats;
+  contactForm.hidden = false;
+  $('ct-done').hidden = true;
+  if (!sending) contactMessage('');
+  $('contact').showModal();
+  $('ct-title').focus();
+}
 document.querySelectorAll('[data-contact]').forEach((b) => { b.onclick = () => openContact(); });
-$('contact-form').onsubmit = (e) => {
+
+contactForm.onsubmit = async (e) => {
   e.preventDefault();
-  const q = new URLSearchParams({ title: $('ct-subject').value, body: $('ct-message').value });
-  window.open(`https://github.com/TheRealAideation/abt-airlines/issues/new?${q}`, '_blank', 'noopener');
-  $('contact').close();
+  if (sending) return;
+  const v = Object.fromEntries(new FormData(contactForm));
+  const mail = {
+    access_key: WEB3FORMS_ACCESS_KEY, from_name: 'AB&T Airlines website', name: v.name, email: v.email,
+    subject: askedJet ? `Charter request: ${askedJet.name}` : v.subject,
+    ...(askedJet && { jet: askedJet.name, travel_date: v.date || 'Not given', passengers: v.passengers }),
+    message: v.message, botcheck: field('botcheck').checked,
+  };
+  sending = true;
+  $('ct-send').disabled = true;
+  $('ct-send').textContent = T.sending;
+  contactMessage('');
+  try {
+    const r = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(mail), signal: AbortSignal.timeout(20000),
+    });
+    const reply = await r.json().catch(() => ({}));
+    if (!r.ok || !reply.success) throw Object.assign(new Error(`Web3Forms ${r.status}: ${reply.message ?? reply.body?.message ?? ''}`), { busy: r.status === 429 });
+    field('message').value = field('subject').value = '';
+    contactForm.hidden = true;
+    $('ct-thanks').textContent = T.sent(mail.email);
+    $('ct-done').hidden = false;
+    $('ct-title').textContent = T.sentTitle;
+    if ($('contact').open) $('ct-title').focus();
+  } catch (err) {
+    console.error(err);
+    contactMessage(err.busy ? T.sendBusy : T.sendFailed);
+  }
+  sending = false;
+  $('ct-send').disabled = false;
+  $('ct-send').textContent = T.send;
 };
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { if (!busy) b.closest('dialog').close(); }));
 

@@ -27,7 +27,8 @@ const it = {
   contact: 'Contattaci', fact1: 'voli al giorno', fact2: 'in volo', fact3: 'scali', footer: 'Piè di pagina',
   footSoon: 'Sito in costruzione. AB&T Airlines non opera ancora voli e non vende ancora biglietti, e non ha legami con i costruttori o gli operatori degli aerei mostrati.',
   parent: 'Una società di Boyer, LLC, insieme ad', credits: 'Crediti fotografici', close: 'Chiudi', subject: 'Oggetto', message: 'Messaggio',
-  contactNote: 'Si aprirà una bozza sulla nostra pagina GitHub pubblica, da controllare e pubblicare. Non inserire dati privati.', contactSend: 'Continua su GitHub',
+  name: 'Il tuo nome', email: 'La tua email', travelDate: 'Data (facoltativa)', done: 'Fine',
+  contactNote: 'Ti risponderemo via email. Web3Forms, un servizio di recapito email, ci inoltra il tuo messaggio. Non voliamo ancora, quindi questa richiesta non prenota nulla.', contactSend: 'Invia messaggio',
 };
 
 const ui = {
@@ -35,7 +36,10 @@ const ui = {
     MSO: 'Missoula', MXP: 'Milan', route: (a, b) => `${a} to ${b}`, sub: (d, n) => `${d}, ${n} ${n === 1 ? 'passenger' : 'passengers'}`,
     nonstop: 'nonstop', perPerson: 'per person', select: 'Select', nextDay: 'arrives the next day',
     needDate: 'Choose a departure date from today onwards.',
-    range: 'range', seats: (n) => `up to ${n} seats`, quote: 'Ask about this jet', quoteSubject: (j) => `Charter: ${j}`, markLabel: 'Missoula to Milan',
+    range: 'range', seats: (n) => `up to ${n} seats`, quote: 'Ask about this jet', markLabel: 'Missoula to Milan',
+    contact: 'Contact us', message: 'Message', askTitle: (j) => `Ask about the ${j}`, askMessage: 'Your route and any questions',
+    send: 'Send message', sending: 'Sending…', sentTitle: 'Message sent', sent: (to) => `Thank you. We’ll reply to ${to}.`,
+    sendFailed: 'We couldn’t confirm your message was sent. Your text is still here, so check your connection and try again.', sendBusy: 'Too many messages were sent just now. Wait a few minutes, then try again.',
     connect: 'Connect wallet', review: 'Review your trip', wallet: 'Choose a wallet', confirm: 'Confirm and pay', paid: 'Payment sent',
     s1: 'Review', s2: 'Wallet', s3: 'Pay',
     fare: 'Fare', total: 'Total', feeRow: 'Network fee', feeText: 'Set by your wallet, paid to the network',
@@ -72,7 +76,10 @@ const ui = {
     MSO: 'Missoula', MXP: 'Milano', route: (a, b) => `Da ${a} a ${b}`, sub: (d, n) => `${d}, ${n} ${n === 1 ? 'passeggero' : 'passeggeri'}`,
     nonstop: 'senza scali', perPerson: 'a persona', select: 'Scegli', nextDay: 'arriva il giorno dopo',
     needDate: 'Scegli una data di partenza da oggi in poi.',
-    range: 'di autonomia', seats: (n) => `fino a ${n} posti`, quote: 'Chiedi informazioni', quoteSubject: (j) => `Noleggio: ${j}`, markLabel: 'Missoula – Milano',
+    range: 'di autonomia', seats: (n) => `fino a ${n} posti`, quote: 'Chiedi informazioni', markLabel: 'Missoula – Milano',
+    contact: 'Contattaci', message: 'Messaggio', askTitle: (j) => `Informazioni: ${j}`, askMessage: 'La tua rotta e le tue domande',
+    send: 'Invia messaggio', sending: 'Invio in corso…', sentTitle: 'Messaggio inviato', sent: (to) => `Grazie. Risponderemo a ${to}.`,
+    sendFailed: 'Non possiamo confermare l’invio del messaggio. Il testo è ancora qui: controlla la connessione e riprova.', sendBusy: 'Troppi messaggi inviati in questo momento. Attendi qualche minuto e riprova.',
     connect: 'Collega portafoglio', review: 'Controlla il viaggio', wallet: 'Scegli un portafoglio', confirm: 'Conferma e paga', paid: 'Pagamento inviato',
     s1: 'Riepilogo', s2: 'Portafoglio', s3: 'Paga',
     fare: 'Tariffa', total: 'Totale', feeRow: 'Commissione di rete', feeText: 'Decisa dal portafoglio, va alla rete',

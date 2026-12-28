@@ -151,7 +151,8 @@ dialog::backdrop { background: var(--scrim); }
 .dlg-foot .btn { flex: 1 1 auto; }
 .trip { background: var(--surface-container); padding: var(--s4); margin-bottom: var(--s4); }
 .trip > p { margin-bottom: var(--s3); color: var(--on-surface); font-weight: 600; }
-#contact-form { flex: 1 0 auto; display: flex; flex-direction: column; gap: 20px; margin-top: var(--s4); }
+#contact-form, #ct-done { flex: 1 0 auto; display: flex; flex-direction: column; gap: 20px; margin-top: var(--s4); }
+#contact .msg { margin-top: 0; }
 @media (max-width: 599px) { html:has(dialog[open]) { overflow: hidden; } }
 @media (min-width: 600px) {
   dialog { width: 560px; height: fit-content; max-height: calc(100dvh - 48px); margin: auto; padding: var(--s2) var(--s6) 0; border-radius: var(--shape-xl); box-shadow: var(--level-3); }

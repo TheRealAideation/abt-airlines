@@ -173,13 +173,25 @@
 </dialog>
 
 <dialog id="contact" aria-labelledby="ct-title">
-  <div class="dlg-head"><h2 id="ct-title" data-i18n="contact">Contact us</h2><button class="icon-btn close" type="button" data-close aria-label="Close" data-i18n-label="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
+  <div class="dlg-head"><h2 id="ct-title" tabindex="-1">Contact us</h2><button class="icon-btn close" type="button" data-close aria-label="Close" data-i18n-label="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <form id="contact-form">
-    <label class="field"><span data-i18n="subject">Subject</span><input id="ct-subject" required maxlength="120"></label>
-    <label class="field"><span data-i18n="message">Message</span><textarea id="ct-message" rows="6" required maxlength="3000"></textarea></label>
-    <p class="note" data-i18n="contactNote">This opens a draft issue on our public GitHub page for you to check and post. Leave out anything private.</p>
-    <div class="dlg-foot"><button class="btn solid" type="submit" data-i18n="contactSend">Continue on GitHub</button></div>
+    <label class="field" id="ct-subject-row"><span data-i18n="subject">Subject</span><input name="subject" required maxlength="120"></label>
+    <label class="field"><span data-i18n="name">Your name</span><input name="name" required maxlength="100" autocomplete="name"></label>
+    <label class="field"><span data-i18n="email">Your email</span><input name="email" type="email" required maxlength="200" autocomplete="email"></label>
+    <div class="field-pair" id="ct-trip">
+      <label class="field"><span data-i18n="travelDate">Travel date (optional)</span><input name="date" type="date"></label>
+      <label class="field"><span data-i18n="passengers">Passengers</span><input name="passengers" type="number" inputmode="numeric" min="1" required></label>
+    </div>
+    <label class="field"><span id="ct-message-label">Message</span><textarea name="message" rows="5" required maxlength="3000"></textarea></label>
+    <input type="checkbox" name="botcheck" hidden tabindex="-1" autocomplete="off">
+    <p class="note" data-i18n="contactNote">We’ll reply by email. Web3Forms, an email delivery service, passes your message to us. We aren’t flying yet, so this doesn’t book or hold anything.</p>
+    <p class="msg" id="ct-msg" role="alert" hidden></p>
+    <div class="dlg-foot"><button class="btn solid" type="submit" id="ct-send" data-i18n="contactSend">Send message</button></div>
   </form>
+  <div id="ct-done" hidden>
+    <p class="msg info" id="ct-thanks"></p>
+    <div class="dlg-foot"><button class="btn solid" type="button" data-close data-i18n="done">Done</button></div>
+  </div>
 </dialog>
 
 <script src="vendor/leaflet/leaflet.js"></script>

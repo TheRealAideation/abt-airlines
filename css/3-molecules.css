@@ -4,6 +4,8 @@
 .field { position: relative; display: block; }
 .field > span { position: absolute; z-index: 1; top: -8px; left: 12px; padding: 0 var(--s1); background: var(--surface); color: var(--on-surface-variant); font: var(--label-small); }
 
+.field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); }
+
 .brand { display: flex; align-items: center; gap: var(--s2); min-height: 48px; text-decoration: none; font-weight: 700; font-stretch: 112%; font-size: 1.05rem; white-space: nowrap; }
 .brand svg { width: 28px; flex: none; }
 

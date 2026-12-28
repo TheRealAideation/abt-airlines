@@ -39,6 +39,10 @@ There are two ways to pay with a Ledger:
 - **By USB**, in Chrome, Edge or Opera on a computer. Unlock the device, open the Ethereum app, and close Ledger's desktop app.
 - **Through Ledger's desktop app**, in any browser, using WalletConnect. Any Ethereum account can connect; paying needs an Ethereum Sepolia account, because the site never requests real ETH. The WalletConnect project ID is at the top of `js/app.js`; its allowed domains are managed at https://dashboard.reown.com.
 
+## Messages
+
+The contact and jet request forms are emailed through [Web3Forms](https://web3forms.com). `WEB3FORMS_ACCESS_KEY`, at the top of `js/app.js`, decides which inbox receives them. The key is public by design; the inbox address stays in the Web3Forms account.
+
 ## Photos
 
 Aircraft photos come from Wikimedia Commons, cropped and resized. Authors and licenses are listed under "Photo credits" in the site footer; keep that list in step with `img/`.
