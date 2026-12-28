@@ -1,0 +1,10 @@
+{
+  "name": "abt-wallet-settings",
+  "main": "src/index.js",
+  "compatibility_date": "2026-10-01",
+  "preview_urls": false,
+  "workers_dev": true,
+  "assets": { "directory": "./public" },
+  "durable_objects": { "bindings": [{ "name": "SETTINGS", "class_name": "Settings" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Settings"] }]
+}

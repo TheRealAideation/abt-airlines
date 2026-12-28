@@ -23,6 +23,7 @@ Wallets need HTTPS or `localhost`; opening `index.html` directly from disk is no
 | `src/wallet.js` | Wallet code: MetaMask and Ledger |
 | `src/walletconnect.js` | Connection to Ledger's desktop app |
 | `js/*.bundle.js` | Built from `src/`; don't edit by hand |
+| `server/` | Server where the owner sets the receiving wallet address |
 | `js/land.js` | Coastlines for the map (Natural Earth, public domain) |
 
 After changing anything in `src/`, rebuild the bundles and commit them:
@@ -34,7 +35,7 @@ Before committing any change to CSS or JavaScript, run `npm run stamp`. It updat
 
 ## Payments
 
-Payments use Sepolia, an Ethereum test network, so the ETH has no value. The network is set in one place, at the top of `src/wallet.js`. The receiving address and preview exchange rate are at the top of `js/app.js`.
+Payments use Sepolia, an Ethereum test network, so the ETH has no value. The network is set in one place, at the top of `src/wallet.js`. The preview exchange rate is at the top of `js/app.js`. The receiving address comes from the [wallet settings server](server/README.md) once `WALLET_SETTINGS_URL` is set there; until then it is `DEFAULT_RECIPIENT`.
 
 There are two ways to pay with a Ledger:
 

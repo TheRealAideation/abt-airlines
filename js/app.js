@@ -6,7 +6,11 @@ const W = window.AbtWallet;
 
 /* ---------- Data ---------- */
 
-const RECIPIENT = '0x834F4FE6A07a9C8C67846Bb435D413e6033cd5cf';
+// Address of the wallet settings server (see server/README.md), such as 'https://name.workers.dev'.
+// Once set, the server decides where payments go and DEFAULT_RECIPIENT is ignored.
+const WALLET_SETTINGS_URL = '';
+const DEFAULT_RECIPIENT = '0x834F4FE6A07a9C8C67846Bb435D413e6033cd5cf';
+const FAUCET = 'https://cloud.google.com/application/web3/faucet/ethereum/sepolia';
 const WEI_PER_DOLLAR = 30000000000000n; // preview rate: $1 = 0.00003 ETH
 // Project ID from https://dashboard.reown.com (free, and public by design).
 // While it is empty, the option to connect through Ledger's desktop app stays hidden.
@@ -212,15 +216,30 @@ let trip = null;      // null when the dialog was opened only to connect a walle
 let step = 1;
 let accounts = null;  // Ledger accounts to choose from
 let pairing = null;   // link that Ledger's desktop app opens to connect
+let testSetup = false; // that link asks only for a test network account
 let busy = false;
 let run = 0;          // rises whenever the dialog closes, so late replies are ignored
 let paid = null;
+let recipientRun = 0;
+let recipient = null; // where the payment goes, as shown to the visitor
+
+async function loadRecipient() {
+  if (!WALLET_SETTINGS_URL) return DEFAULT_RECIPIENT;
+  try {
+    const r = await fetch(new URL('/config', WALLET_SETTINGS_URL), { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+    if (!r.ok) throw new Error(`Wallet settings ${r.status}`);
+    return W.getAddress((await r.json()).address);
+  } catch (e) {
+    // Never fall back to another address: the owner may have stopped using it.
+    throw Object.assign(new Error('noRecipient', { cause: e }), { code: 'noRecipient' });
+  }
+}
 
 const totalWei = () => BigInt(PRICE * trip.pax) * WEI_PER_DOLLAR;
 const row = (k, v, cls = '') => `<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`;
 const button = (act, text, cls) => `<button class="btn ${cls}" type="button" data-act="${act}">${text}</button>`;
 
-function message(text, kind = 'error', hash) {
+function message(text, kind = 'error', hash, faucet) {
   const el = $('co-msg');
   el.hidden = !text;
   el.className = kind === 'info' ? 'msg info' : 'msg';
@@ -230,11 +249,16 @@ function message(text, kind = 'error', hash) {
     a.href = `${W.network.explorer}/tx/${hash}`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = short(hash);
     el.append(' ', a);
   }
+  if (faucet) {
+    const a = document.createElement('a');
+    a.href = FAUCET; a.target = '_blank'; a.rel = 'noopener'; a.textContent = T.faucet;
+    el.append(' ', a);
+  }
 }
-const showError = (e) => { console.error(e); message(T.err[e?.code] || T.err.unknown, 'error', e?.hash); };
+const showError = (e) => { console.error(e); message(T.err[e?.code] || T.err.unknown, 'error', e?.hash, e?.code === 'insufficientFunds'); };
 
 function render() {
-  const titles = { 1: T.review, 2: pairing ? T.appTitle : accounts ? T.pickAccount : session ? T.connected : T.wallet, 3: T.confirm, 4: T.paid };
+  const titles = { 1: T.review, 2: pairing ? (testSetup ? T.testTitle : T.appTitle) : accounts ? T.pickAccount : session ? T.connected : T.wallet, 3: T.confirm, 4: T.paid };
   $('co-title').textContent = titles[step];
   $('steps').hidden = !trip || step === 4;
   $('steps').innerHTML = [T.s1, T.s2, T.s3].map((s, i) => `<li class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}"${i + 1 === step ? ' aria-current="step"' : ''}>${s}</li>`).join('');
@@ -247,7 +271,7 @@ function render() {
     body = accounts.map((a, i) => `<button class="choice" type="button" data-account="${i}"><span><b>${T.account(a.index + 1)}</b><small>${short(a.address)}</small></span><span data-balance="${i}">${a.balance == null ? '' : balanceText(a.balance)}</span></button>`).join('');
     foot = button('change', T.back, 'quiet');
   } else if (step === 2 && pairing) {
-    body = `<ol class="how"><li>${T.app1}</li><li>${T.app2}</li><li>${T.app3}</li></ol><p class="note">${T.appNote}</p>`;
+    body = `<ol class="how">${(testSetup ? [T.test1, T.test2, T.test3] : [T.app1, T.app2, T.app3]).map((x) => `<li>${x}</li>`).join('')}</ol><p class="note">${T.appNote}</p>`;
     foot = `<a class="btn solid" id="open-app" href="${esc(`ledgerlive://wc?uri=${encodeURIComponent(pairing)}`)}">${T.appOpen}</a>` + button('copy', T.appCopy, 'line') + button('change', T.back, 'quiet');
   } else if (step === 2 && session) {
     body = `<dl class="sum">${row({ ledger: T.ledger, ledgerApp: T.app, browser: T.browser }[session.kind], session.address)}</dl>`;
@@ -256,10 +280,10 @@ function render() {
     body = [...(WALLETCONNECT_PROJECT_ID ? [['ledgerApp', T.app, T.appSub]] : []), ['ledger', T.ledger, ledgerOk ? T.ledgerSub : T.ledgerNeeds, !ledgerOk], ['browser', T.browser, T.browserSub]].map(([k, a, b, off]) => `<button class="choice" type="button" data-pick="${k}"${off ? ' disabled data-off' : ''}><span><b>${a}</b><small>${b}</small></span><span aria-hidden="true">${off ? '' : '→'}</span></button>`).join('');
     foot = trip ? button('back', T.back, 'quiet') : '';
   } else if (step === 3) {
-    body = `${tripHtml}<dl class="sum">${row(T.from, session.address)}${row(T.to, RECIPIENT)}${row(T.network, T.networkName)}${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl>`;
+    body = `${tripHtml}<dl class="sum">${row(T.from, session.address)}${row(T.to, recipient ?? '…')}${row(T.network, T.networkName)}${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl>`;
     if (session.canPay === false) {
       body = `${tripHtml}<dl class="sum">${row(T.connected, session.address)}${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl><p class="msg info">${T.appNeedsTest}</p>`;
-      foot = button('reconnect', T.appAgain, 'solid') + button('close', T.done, 'quiet');
+      foot = button('testSetup', T.testStart, 'solid') + button('close', T.done, 'quiet');
     } else foot = button('pay', T.pay(eth(totalWei())), 'solid') + button('change', T.change, 'quiet');
   } else {
     body = `<br>${tripHtml}<dl class="sum">${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl><p><a href="${W.network.explorer}/tx/${encodeURIComponent(paid)}" target="_blank" rel="noopener">${T.tx}</a></p>`;
@@ -269,7 +293,27 @@ function render() {
   $('co-foot').innerHTML = foot;
   message('');
 }
-function go(n) { step = n; render(); $('co-title').focus(); }
+function go(n) {
+  step = n;
+  render();
+  $('co-title').focus();
+  if (n === 3 && session.canPay !== false) showRecipient();
+}
+async function showRecipient() {
+  const mine = ++recipientRun;
+  const payButton = () => dlg.querySelector('[data-act=pay]');
+  const here = () => mine === recipientRun && dlg.open && step === 3 && session;
+  recipient = null;
+  payButton().disabled = true;
+  try {
+    const address = await loadRecipient();
+    if (here()) { recipient = address; render(); }
+  } catch (e) {
+    if (!here()) return;
+    showError(e);
+    payButton().outerHTML = button('retry', T.retry, 'solid');
+  }
+}
 const balanceText = (wei) => `${Number(W.formatEther(wei)).toLocaleString(lang === 'it' ? 'it-IT' : 'en-US', { maximumFractionDigits: 4 })} ETH`;
 
 function setBusy(on) {
@@ -293,21 +337,22 @@ function afterConnect() {
 let appLibrary;
 const loadAppLibrary = () => (appLibrary ??= new Promise((done, failed) => {
   const s = document.createElement('script');
-  s.src = 'js/walletconnect.bundle.js?v=4a852162';
+  s.src = 'js/walletconnect.bundle.js?v=d3eefd42';
   s.onload = () => done(window.AbtWalletConnect);
   s.onerror = () => { appLibrary = undefined; s.remove(); failed(Object.assign(new Error('appOffline'), { code: 'appOffline' })); };
   document.head.append(s);
 }));
 
-async function connectApp() {
+async function connectApp(testOnly = false) {
   const mine = ++run;
+  testSetup = testOnly;
   message(T.appStarting, 'info');
   setBusy(true);
   try {
     const lib = await loadAppLibrary();
     let mySession;
     const { uri, approved } = await lib.connectLedgerApp({
-      projectId: WALLETCONNECT_PROJECT_ID, chainId: W.network.chainId,
+      projectId: WALLETCONNECT_PROJECT_ID, chainId: W.network.chainId, testOnly,
       onEnd: () => { if (session && session === mySession && !busy) { session = null; renderWalletButton(); if (dlg.open && step < 4) go(trip && step === 1 ? 1 : 2); } },
     });
     // Approved after the visitor went back or closed the dialog: end it again.
@@ -365,7 +410,18 @@ async function pay() {
   message({ ledger: T.approveLedger, ledgerApp: T.approveApp, browser: T.approveBrowser }[session.kind], 'info');
   setBusy(true);
   try {
-    paid = await session.send(RECIPIENT, totalWei());
+    // The owner may have changed the address since it was shown.
+    const latest = await loadRecipient();
+    if (latest !== recipient) {
+      setBusy(false);
+      recipient = latest;
+      render();
+      message(T.recipientChanged);
+      return;
+    }
+    const balance = await W.balanceOf(session.address).catch(() => null);
+    if (balance != null && balance <= totalWei()) throw Object.assign(new Error('insufficientFunds'), { code: 'insufficientFunds' });
+    paid = await session.send(recipient, totalWei());
   } catch (e) {
     setBusy(false);
     showError(e);
@@ -390,7 +446,8 @@ dlg.onclick = (e) => {
   if (act === 'back') go(1);
   if (act === 'pay') pay();
   if (act === 'close') dlg.close();
-  if (act === 'reconnect') { session.close(); session = null; renderWalletButton(); go(2); connect('ledgerApp'); }
+  if (act === 'retry') go(3);
+  if (act === 'testSetup') { session.close(); session = null; renderWalletButton(); go(2); connectApp(true); }
   if (act === 'copy') navigator.clipboard.writeText(pairing).then(() => message(T.appCopied, 'info'), () => message(pairing, 'info'));
   if (act === 'change' || act === 'disconnect') { run++; session?.close?.(); session = null; accounts = null; pairing = null; renderWalletButton(); go(2); }
 };

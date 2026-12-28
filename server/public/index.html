@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AB&amp;T Airlines | Wallet settings</title>
+<link rel="stylesheet" href="admin.css">
+<script src="admin.js" defer></script>
+</head>
+<body>
+<main>
+  <h1>Where payments go</h1>
+  <p>Passengers pay into this wallet address on Sepolia, Ethereum’s test network.</p>
+  <p class="address" id="current">Loading…</p>
+  <p class="note" id="changed"></p>
+  <p class="msg" id="msg" role="status" hidden></p>
+
+  <form id="change" hidden>
+    <h2>Change the address</h2>
+    <label for="address">New wallet address</label>
+    <input id="address" required spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="0x…" maxlength="42">
+    <p class="note">Copy it from your wallet’s Receive screen, and check it on your Ledger. Payments can’t be recovered from a wrong address.</p>
+    <button type="submit">Save with passkey</button>
+  </form>
+
+  <details id="setup">
+    <summary id="setup-title">Set up this page</summary>
+    <form id="enroll">
+      <p class="note" id="setup-note">Enter the setup code you chose when you installed the server. Your device then creates a passkey, and only that passkey can change the address.</p>
+      <label for="code">Setup code</label>
+      <input id="code" type="password" required autocomplete="off">
+      <button type="submit">Create passkey</button>
+    </form>
+  </details>
+</main>
+</body>
+</html>

@@ -18,9 +18,10 @@ function translate(e) {
 }
 
 // Resolves to { uri, approved }. `approved` settles when the visitor answers in Ledger's app.
-export async function connectLedgerApp({ projectId, chainId, onEnd }) {
+export async function connectLedgerApp({ projectId, chainId, testOnly, onEnd }) {
   // Accepting regular Ethereum accounts lets visitors connect one they already have.
-  // Payments are only ever requested on `chain`, the test network.
+  // Payments are only ever requested on `chain`, the test network. With `testOnly`,
+  // Ledger's app lists only test accounts and offers to create one.
   const chain = `eip155:${chainId}`;
   let client, uri, approval;
   try {
@@ -35,7 +36,7 @@ export async function connectLedgerApp({ projectId, chainId, onEnd }) {
     // One wallet at a time: close sessions left from earlier visits.
     await Promise.all(client.session.getAll().map((s) => client.disconnect({ topic: s.topic, reason: REASON }).catch(() => {})));
     ({ uri, approval } = await client.connect({
-      optionalNamespaces: { eip155: { chains: [MAINNET, chain], methods: ['eth_sendTransaction'], events: ['accountsChanged', 'chainChanged'] } },
+      optionalNamespaces: { eip155: { chains: testOnly ? [chain] : [MAINNET, chain], methods: ['eth_sendTransaction'], events: ['accountsChanged', 'chainChanged'] } },
     }));
   } catch (e) {
     if (!client) ready = undefined;

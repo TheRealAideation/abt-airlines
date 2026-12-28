@@ -23,7 +23,7 @@ const fail = (code, cause) => Object.assign(new Error(code), { code, cause });
 export const hasBrowserWallet = () => Boolean(window.ethereum);
 export const hasLedgerSupport = () => Boolean(navigator.hid) && window.isSecureContext;
 export const balanceOf = (address) => rpc().getBalance(address);
-export { formatEther };
+export { formatEther, getAddress };
 
 async function waitFor(hash) {
   const receipt = await rpc().waitForTransaction(hash, 1, 180000);
