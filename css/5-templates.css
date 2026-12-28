@@ -1,0 +1,15 @@
+/* Template: how the sections sit on the page. */
+body { padding-bottom: calc(var(--nav-bar) + var(--safe-b)); }
+.band { padding: var(--section) var(--gutter); }
+.charter { background: var(--surface-container); }
+
+.pay { background: var(--secondary); color: var(--on-secondary-dim); display: grid; gap: var(--s8); }
+.pay > div:first-child { max-width: 44em; }
+.pay > div:first-child h2 { color: var(--on-secondary); margin-bottom: var(--s4); }
+@media (min-width: 1200px) { .pay { grid-template-columns: 1fr 1.9fr; gap: 64px; } }
+
+.about { display: grid; gap: 40px 64px; align-items: center; }
+.about p { margin: var(--s4) 0 var(--s6); max-width: 34em; }
+@media (min-width: 840px) { .about { grid-template-columns: 1fr 1.4fr; gap: 40px; } }
+
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }

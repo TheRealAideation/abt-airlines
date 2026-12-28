@@ -1,0 +1,44 @@
+/* Tokens: Material 3 color roles, type, shape, elevation, motion and spacing,
+   in AB&T's colors. Components use these names, never raw values.
+   Window size classes: compact <600, medium 600+, expanded 840+, large 1200+. */
+:root {
+  color-scheme: light;
+
+  --primary: #c8102e;            --on-primary: #fff;
+  --secondary: #0a2547;          --on-secondary: #fff;       --on-secondary-dim: #d5e2ee;
+  --secondary-container: #cfe3f0; --on-secondary-container: #0a2547;
+  --tertiary: #2f84bb;           --tertiary-dim: #9bb4c7;
+  --error-container: #fdecee;    --on-error-container: #8a0a20;
+  --surface: #fff;               --surface-container: #e6f1f8; --surface-dim: #eef1f4;
+  --on-surface: #0a2547;         --on-surface-variant: #33465f;
+  --outline: #71849a;            --outline-variant: #c9d6e2;
+  --scrim: rgb(10 37 71 / .6);
+
+  --font: Archivo, Roboto, "Segoe UI", system-ui, sans-serif;
+  --display: 650 clamp(2.25rem, 1.3rem + 4vw, 5rem)/1.06 var(--font);
+  --headline: 650 clamp(1.75rem, 1.4rem + 1.5vw, 2.75rem)/1.12 var(--font);
+  --headline-small: 650 1.5rem/1.25 var(--font);
+  --title: 650 1.25rem/1.3 var(--font);
+  --body: 400 1rem/1.5 var(--font);
+  --body-small: 400 .875rem/1.45 var(--font);
+  --label: 600 .9375rem/1.3 var(--font);
+  --label-small: 600 .75rem/1.3 var(--font);
+
+  --shape-xs: 4px; --shape-m: 12px; --shape-xl: 28px; --shape-full: 999px;
+
+  --level-1: 0 1px 2px rgb(10 37 71 / .22), 0 1px 3px 1px rgb(10 37 71 / .1);
+  --level-3: 0 4px 8px 3px rgb(10 37 71 / .12), 0 1px 3px rgb(10 37 71 / .24);
+
+  --motion: .2s cubic-bezier(.2, 0, 0, 1);
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px; --s12: 48px;
+
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --gutter: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --section: 56px;
+  --app-bar: 64px;
+  --nav-bar: 64px;               /* 0 once the links move into the app bar */
+}
+@media (min-width: 600px) { :root { --gutter: max(24px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); --section: 72px; } }
+@media (min-width: 840px) { :root { --nav-bar: 0px; --safe-b: 0px; } }
+@media (min-width: 1200px) { :root { --gutter: max(5vw, (100vw - 1360px) / 2); --section: 96px; --app-bar: 72px; } }

@@ -1,0 +1,160 @@
+/* Organisms: whole parts of the page. */
+
+/* Banner and top app bar */
+.soon-bar { background: var(--secondary); color: var(--on-secondary); font: var(--body-small); padding: var(--s2) var(--gutter); text-align: center; text-wrap: balance; }
+.site-head { position: sticky; top: 0; z-index: 1000; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); height: var(--app-bar); padding-inline: var(--gutter); background: var(--surface); transition: box-shadow var(--motion); }
+.site-head.raised { box-shadow: var(--level-1); }
+.head-actions { display: flex; gap: var(--s1); align-items: center; }
+
+/* On phones the wallet button is an icon; its text stays for screen readers */
+#wallet-btn { width: 48px; padding: 0; }
+#wallet-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#wallet-btn.on { background: var(--secondary); color: var(--on-secondary); }
+
+/* Main navigation: a bar along the bottom, where thumbs reach, then links in the app bar */
+.nav { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr); height: calc(var(--nav-bar) + var(--safe-b)); padding: 0 var(--s1) var(--safe-b); background: var(--surface); box-shadow: var(--level-3); }
+.nav a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--on-surface-variant); font: var(--label-small); letter-spacing: -.01em; text-decoration: none; white-space: nowrap; }
+.nav .icon { width: 56px; height: 28px; padding: 2px 0; border-radius: var(--shape-full); transition: background var(--motion); }
+.nav a[aria-current] { color: var(--on-surface); }
+.nav a[aria-current] .icon { background: var(--secondary-container); }
+.nav a:focus-visible { outline-offset: -3px; }
+@media (min-width: 840px) {
+  .nav { position: static; display: flex; height: auto; padding: 0; background: none; box-shadow: none; }
+  .nav a { min-height: 48px; padding: 0 var(--s3); border-radius: var(--shape-full); font: 500 1rem/1.3 var(--font); letter-spacing: 0; transition: background var(--motion); }
+  .nav a:hover { background: var(--surface-container); }
+  .nav a[aria-current] { background: var(--secondary-container); }
+  .nav .icon { display: none; }
+}
+@media (min-width: 1200px) {
+  .brand { font-size: 1.2rem; }
+  .brand svg { width: 34px; }
+  #wallet-btn { width: auto; padding: 0 var(--s6) 0 var(--s4); }
+  #wallet-btn span { position: static; width: auto; height: auto; clip-path: none; }
+}
+@media (max-width: 359px) { .site-head .brand { font-size: .9rem; gap: 6px; } .site-head .quiet { padding-inline: var(--s1); } .head-actions { gap: 0; } }
+/* Phones on their side: give the height back to the page */
+@media (max-height: 480px) {
+  .site-head { position: static; }
+  html { scroll-padding-top: 0; }
+}
+@media (max-height: 480px) and (max-width: 839px) {
+  :root { --nav-bar: 48px; }
+  .nav a { flex-direction: row; gap: var(--s1); }
+  .nav .icon { width: 32px; }
+}
+
+/* Hero: the photo's own sky is continued by the background. The photo follows
+   the text, pulled up by its empty sky, so text of any length clears the aircraft. */
+.hero { --photo: 181vw; --over: 42vw; position: relative; overflow: hidden; background: linear-gradient(#2a77ab, #3f91c5 45%, #63a5d0); }
+.hero img { width: var(--photo); max-width: none; margin: calc(var(--photo) * -.15) 0 calc(var(--photo) * -.03) calc(100% - var(--photo) + var(--over)); -webkit-mask: linear-gradient(90deg, transparent, #000 15%), linear-gradient(transparent, #000 25%); mask: linear-gradient(90deg, transparent, #000 15%), linear-gradient(transparent, #000 25%); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.hero::after { content: ""; position: absolute; inset: 0 0 45%; background: linear-gradient(rgb(10 50 90 / .55), transparent); }
+.hero-text { position: relative; z-index: 1; padding: clamp(32px, 5vw, 72px) var(--gutter) 0; }
+.hero h1 { color: var(--on-secondary); font: var(--display); font-stretch: 112%; max-width: 14em; }
+.hero p { color: var(--on-secondary); font-size: clamp(1rem, .9rem + .5vw, 1.3rem); font-weight: 500; max-width: 33em; margin-top: var(--s4); }
+@media (min-width: 600px) { .hero { --photo: min(120vw, 940px); --over: 6vw; } }
+@media (min-width: 1200px) { .hero { --photo: min(101.5vw, 1812px, 145svh); --over: 3vw; } .hero img { margin-bottom: calc(var(--photo) * -.06); } }
+@media (max-height: 480px) { .hero { --photo: 600px; } }
+
+/* Flight search */
+.search { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr 1fr; gap: 20px var(--s3); align-items: center; margin: -56px var(--gutter) 0; padding: var(--s6) var(--s4) var(--s4); border-radius: var(--shape-m); background: var(--surface); box-shadow: var(--level-3); }
+.search .field:nth-of-type(-n+2), .search .btn { grid-column: 1 / -1; }
+.search .field:nth-of-type(1) { grid-row: 1; }
+.search .field:nth-of-type(2) { grid-row: 2; }
+.search .btn { min-height: 56px; }
+.swap { grid-area: 1 / 1 / 3 / -1; justify-self: end; z-index: 2; margin-right: 44px; border: 1px solid var(--outline-variant); background: var(--secondary-container); }
+.swap .icon { transform: rotate(90deg); }
+@media (min-width: 600px) {
+  .search { grid-template-columns: 1fr 48px 1fr; padding: var(--s6); }
+  .search .field:nth-of-type(n) { grid-area: auto; }
+  .search .field:nth-of-type(3) { grid-column: 1; }
+  .search .field:nth-of-type(4) { grid-column: 3; }
+  .swap { grid-area: auto; margin: 0; border: 0; }
+  .swap .icon { transform: none; }
+}
+@media (min-width: 1200px) {
+  .search { grid-template-columns: 1.3fr 48px 1.3fr 1fr .7fr auto; }
+  .search .field:nth-of-type(n), .search .btn { grid-column: auto; }
+}
+
+/* Flight list: cards on small screens, rows on wide ones */
+.flights { list-style: none; padding: 0; display: grid; gap: var(--s3); }
+.flight { display: grid; grid-template-columns: 1fr auto auto; gap: var(--s4); align-items: center; padding: var(--s4); border: 1px solid var(--outline-variant); }
+.flight .times { grid-column: 1 / -1; }
+.fare { text-align: right; }
+.flights + .note { margin-top: var(--s4); }
+@media (min-width: 840px) {
+  .flights { gap: 0; border-top: 2px solid var(--on-surface); }
+  .flight { grid-template-columns: minmax(0, 2.6fr) minmax(0, 1fr) minmax(0, .9fr) auto; gap: var(--s8); padding: var(--s6) 0; border-width: 0 0 1px; border-radius: 0; }
+  .flight .times { grid-column: auto; gap: var(--s4); }
+  .fare { text-align: left; }
+}
+
+/* Jets: swipe through them on a phone, see them all from tablet up */
+.jets { display: grid; grid-auto-flow: column; grid-auto-columns: min(82%, 340px); gap: var(--s3); margin-inline: calc(var(--gutter) * -1); padding: var(--s1) var(--gutter) var(--s4); overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); overscroll-behavior-x: contain; }
+.jet { display: flex; flex-direction: column; overflow: hidden; scroll-snap-align: start; box-shadow: var(--level-1); }
+.jet img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.jet > :not(img) { margin-inline: var(--s4); }
+.jet h3 { margin-top: var(--s4); }
+.jet p { margin-block: var(--s2) var(--s4); }
+.jet .btn { margin-block: auto var(--s4); align-self: start; }
+@media (min-width: 600px) {
+  .jets { grid-auto-flow: row; grid-template-columns: 1fr 1fr; gap: var(--s6); margin: 0; padding: 0; overflow: visible; }
+}
+@media (min-width: 1200px) { .jets { grid-template-columns: repeat(3, 1fr); } }
+.range { margin-top: var(--s12); }
+#range { position: relative; margin: var(--s12) 0 var(--s4); }
+
+/* Map */
+#map { height: clamp(320px, 42vw, 560px); border-radius: var(--shape-m); background: var(--secondary-container); z-index: 0; }
+.leaflet-container { font: inherit; }
+.leaflet-control-attribution { font-size: 11px; }
+.leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
+.pin.leaflet-tooltip { border: 0; background: var(--secondary); color: var(--on-secondary); font-weight: 600; box-shadow: none; padding: 5px 10px; }
+.pin.leaflet-tooltip::before { display: none; }
+.plane-icon svg { width: 34px; height: 34px; display: block; }
+
+/* Wallet cards */
+.wallets { display: grid; gap: var(--s4); }
+.wallets .card { color: var(--on-surface-variant); padding: var(--s6) var(--s4); display: flex; flex-direction: column; gap: var(--s4); }
+.wallets ul { padding-left: 1.1em; display: grid; gap: var(--s2); }
+.wallets li::marker { color: var(--primary); }
+.wallets .btn { margin-top: auto; }
+.wallets .btn + .btn { margin-top: -4px; }
+@media (min-width: 600px) { .wallets { grid-template-columns: 1fr 1fr; } .wallets .card { padding: var(--s6); } }
+
+/* Facts */
+.facts { display: grid; grid-template-columns: repeat(3, auto); gap: var(--s4); justify-content: space-between; }
+.facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.facts dd { font-size: clamp(1.35rem, .6rem + 3.6vw, 4rem); font-weight: 650; color: var(--on-surface); line-height: 1.05; white-space: nowrap; }
+
+footer { background: var(--surface-container); padding: var(--s12) var(--gutter); font: var(--body-small); display: grid; gap: var(--s4); }
+.foot-top { display: flex; flex-wrap: wrap; gap: var(--s3) 40px; justify-content: space-between; align-items: center; }
+.foot-top strong { color: var(--on-surface); font-size: 1.15rem; font-stretch: 112%; }
+.foot-top nav { display: flex; flex-wrap: wrap; gap: 0 var(--s6); }
+.foot-top a, .foot-top button { min-height: 48px; display: inline-flex; align-items: center; background: none; border: 0; padding: 0; text-decoration: none; cursor: pointer; font-weight: 500; }
+.foot-top a:hover, .foot-top button:hover { text-decoration: underline; }
+footer > p { max-width: 70em; }
+summary { cursor: pointer; color: var(--on-surface); font-weight: 600; padding: 14px 0; }
+details ul { padding-left: 1.1em; }
+details li { padding: var(--s1) 0; }
+
+/* Dialogs: full screen on phones, floating from tablet up */
+dialog { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0 var(--gutter); border: 0; overflow: auto; overscroll-behavior: contain; background: var(--surface); color: var(--on-surface-variant); }
+dialog[open] { display: flex; flex-direction: column; }
+dialog > * { flex: none; }
+dialog::backdrop { background: var(--scrim); }
+.dlg-head { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; gap: var(--s4); min-height: 64px; padding: var(--s2) 0; background: var(--surface); }
+.dlg-head h2 { font: var(--headline-small); }
+.dlg-head .icon-btn { margin-right: -12px; }
+.dlg-foot { position: sticky; bottom: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: auto; padding: var(--s4) 0 calc(var(--s4) + env(safe-area-inset-bottom, 0px)); background: var(--surface); }
+.dlg-foot:empty { display: none; }
+.dlg-foot .btn { flex: 1 1 auto; }
+.trip { background: var(--surface-container); padding: var(--s4); margin-bottom: var(--s4); }
+.trip > p { margin-bottom: var(--s3); color: var(--on-surface); font-weight: 600; }
+#contact-form { flex: 1 0 auto; display: flex; flex-direction: column; gap: 20px; margin-top: var(--s4); }
+@media (max-width: 599px) { html:has(dialog[open]) { overflow: hidden; } }
+@media (min-width: 600px) {
+  dialog { width: 560px; height: fit-content; max-height: calc(100dvh - 48px); margin: auto; padding: var(--s2) var(--s6) 0; border-radius: var(--shape-xl); box-shadow: var(--level-3); }
+  .dlg-foot { padding-bottom: var(--s6); }
+  .dlg-foot .btn { flex: none; }
+}

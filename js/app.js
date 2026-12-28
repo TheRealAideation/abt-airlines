@@ -110,7 +110,7 @@ function renderFlights() {
   const from = $('from').value;
   $('flights-title').textContent = T.route(T[from], T[other(from)]);
   $('flights-sub').textContent = dateOk() ? T.sub(longDate($('date').value), Number($('pax').value)) : T.needDate;
-  $('flight-list').innerHTML = flights.map((f, i) => f.from !== from ? '' : `<li class="flight">${timesHtml(f)}
+  $('flight-list').innerHTML = flights.map((f, i) => f.from !== from ? '' : `<li class="flight card">${timesHtml(f)}
     <div class="plane"><b>${esc(f.number)}</b>Airbus A350-900</div>
     <div class="fare"><b>$${PRICE}</b>${T.perPerson}</div>
     <button class="btn line" type="button" data-flight="${i}" aria-label="${T.select} ${esc(f.number)}, ${f.departs}">${T.select}</button></li>`).join('');
@@ -130,10 +130,10 @@ $('flight-list').onclick = (e) => {
 /* ---------- Private jets ---------- */
 
 function renderJets() {
-  $('jets').innerHTML = jets.map((j, i) => `<article class="jet">
+  $('jets').innerHTML = jets.map((j, i) => `<article class="jet card">
     <img src="img/${j.img}.jpg" width="1200" height="800" loading="lazy" alt="${j.name}">
     <h3>${j.name}</h3><p>${j[lang]} ${num(j.nm)} nm ${T.range}, ${T.seats(j.seats)}.</p>
-    <button type="button" data-jet="${i}" aria-label="${T.quote}: ${j.name}">${T.quote}</button></article>`).join('');
+    <button class="btn tonal" type="button" data-jet="${i}" aria-label="${T.quote}: ${j.name}">${T.quote}</button></article>`).join('');
   const max = 9200;
   $('range').innerHTML = [...jets].sort((a, b) => b.nm - a.nm).map((j) => {
     const w = (j.nm / max) * 100;
@@ -160,13 +160,17 @@ function greatCircle([lat1, lon1], [lat2, lon2], steps) {
   });
 }
 if (window.L) {
-  const map = L.map('map', { scrollWheelZoom: false, zoomSnap: 0.25, minZoom: 1, maxZoom: 6, center: [60, -50], zoom: 2 });
+  // With touch, one finger scrolls the page until the visitor zooms in.
+  const touch = matchMedia('(pointer: coarse)').matches;
+  let fitted = 0;
+  const map = L.map('map', { scrollWheelZoom: false, dragging: !touch, zoomSnap: 0.25, minZoom: 1, maxZoom: 6, center: [60, -50], zoom: 2 });
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>').addAttribution('Natural Earth');
   L.geoJSON(window.LAND, { interactive: false, style: { fillColor: '#fff', fillOpacity: 1, color: '#8fb2ca', weight: 1 } }).addTo(map);
   const path = greatCircle(MSO, MXP, 240);
   const line = L.polyline(path, { color: '#c8102e', weight: 3 }).addTo(map);
-  const fit = () => map.fitBounds(line.getBounds(), { padding: [36, 36] });
+  const fit = () => { map.fitBounds(line.getBounds(), { padding: [36, 36], animate: false }); fitted = map.getZoom(); };
   fit();
+  if (touch) map.on('zoomend', () => map.dragging[map.getZoom() > fitted ? 'enable' : 'disable']());
   const mapSize = new ResizeObserver(() => { map.invalidateSize({ animate: false }); fit(); });
   mapSize.observe($('map'));
   for (const [at, code, direction] of [[MSO, 'MSO', 'bottom'], [MXP, 'MXP', 'bottom']]) {
@@ -232,7 +236,7 @@ function render() {
   $('co-title').textContent = titles[step];
   $('steps').hidden = !trip || step === 4;
   $('steps').innerHTML = [T.s1, T.s2, T.s3].map((s, i) => `<li class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}"${i + 1 === step ? ' aria-current="step"' : ''}>${s}</li>`).join('');
-  const tripHtml = trip ? `<div class="trip"><p>${longDate(trip.date)}, ${esc(trip.flight.number)}</p>${timesHtml(trip.flight)}</div>` : '';
+  const tripHtml = trip ? `<div class="trip card"><p>${longDate(trip.date)}, ${esc(trip.flight.number)}</p>${timesHtml(trip.flight)}</div>` : '';
   let body = '', foot = '';
   if (step === 1) {
     body = `${tripHtml}<dl class="sum">${row(T.fare, `${trip.pax} × $${PRICE} = $${num(trip.pax * PRICE)}`)}${row(T.feeRow, T.feeText)}${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl><p class="note">${T.rate}</p>`;
@@ -393,7 +397,8 @@ dlg.addEventListener('cancel', (e) => { if (busy) e.preventDefault(); });
 dlg.addEventListener('close', () => { run++; accounts = null; pairing = null; busy = false; });
 
 function renderWalletButton() {
-  $('wallet-btn').textContent = session ? short(session.address) : T.connect;
+  $('wallet-text').textContent = session ? short(session.address) : T.connect;
+  $('wallet-btn').classList.toggle('on', Boolean(session));
 }
 $('wallet-btn').onclick = () => openCheckout(null);
 document.querySelectorAll('[data-connect]').forEach((b) => { b.onclick = () => { session?.close?.(); session = null; renderWalletButton(); openCheckout(null); connect(b.dataset.connect); }; });
@@ -408,7 +413,7 @@ W.onBrowserAccountChange(() => {
   if (dlg.open && step < 4) go(trip && step === 1 ? 1 : 2);
 });
 
-/* ---------- Contact, menu ---------- */
+/* ---------- Contact, navigation ---------- */
 
 function openContact(subject = '') { $('ct-subject').value = subject; $('contact').showModal(); }
 document.querySelectorAll('[data-contact]').forEach((b) => { b.onclick = () => openContact(); });
@@ -420,9 +425,13 @@ $('contact-form').onsubmit = (e) => {
 };
 document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { if (!busy) b.closest('dialog').close(); }));
 
-const menu = (open) => { $('nav').classList.toggle('open', open); $('menu').setAttribute('aria-expanded', open); };
-$('menu').onclick = () => menu(!$('nav').classList.contains('open'));
-$('nav').onclick = (e) => { if (e.target.closest('a')) menu(false); };
+// Mark the section in view in the navigation, and lift the app bar once the page scrolls.
+const sectionWatch = new IntersectionObserver((entries) => entries.forEach((e) => {
+  const a = document.querySelector(`#nav a[href="#${e.target.id}"]`);
+  if (e.isIntersecting) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+}), { rootMargin: '-40% 0px -60%' });
+document.querySelectorAll('#nav a').forEach((a) => sectionWatch.observe(document.querySelector(a.hash)));
+new IntersectionObserver(([e]) => document.querySelector('.site-head').classList.toggle('raised', !e.isIntersecting)).observe(document.querySelector('.soon-bar'));
 
 applyLanguage();
 }

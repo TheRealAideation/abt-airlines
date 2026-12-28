@@ -2,7 +2,7 @@
 // `it` holds its Italian. `ui` holds text that the script writes, in both.
 const it = {
   skip: 'Vai al contenuto', soonBar: 'Prossimamente. Le prenotazioni non sono ancora aperte: puoi provare il pagamento con ETH di prova, senza valore.',
-  navFlights: 'Voli', navCharter: 'Jet privati', navMap: 'Mappa', navPay: 'Pagamento', navAbout: 'Chi siamo', menu: 'Menu',
+  navFlights: 'Voli', navCharter: 'Jet privati', navMap: 'Mappa', navPay: 'Pagamento', navAbout: 'Chi siamo',
   heroTitle: 'Da Missoula a Milano, senza scali.',
   heroText: 'Tre voli al giorno in ogni direzione, undici ore e mezza di volo e un jet privato quando gli orari non fanno per te.',
   from: 'Da', to: 'A', milan: 'Milano Malpensa (MXP)', swap: 'Inverti aeroporti', date: 'Partenza', passengers: 'Passeggeri', showFlights: 'Mostra voli',

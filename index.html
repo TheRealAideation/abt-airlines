@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>AB&amp;T Airlines | Missoula to Milan, nonstop</title>
 <meta name="description" content="AB&amp;T Airlines is preparing nonstop flights between Missoula and Milan, with private jet charter on request. Coming soon.">
 <meta name="theme-color" content="#0a2547">
@@ -11,9 +11,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..700&display=swap">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/1-tokens.css">
+<link rel="stylesheet" href="css/2-atoms.css">
+<link rel="stylesheet" href="css/3-molecules.css">
+<link rel="stylesheet" href="css/4-organisms.css">
+<link rel="stylesheet" href="css/5-templates.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-flight" viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.500L13 19v-5.500z"/></symbol>
+  <symbol id="i-takeoff" viewBox="0 0 24 24"><path d="M2.500 19h19v2h-19zM22.070 9.640a1.500 1.500 0 0 0-1.840-1.060L14.920 10l-6.900-6.430-1.930.51 4.140 7.170-4.970 1.330-1.970-1.540-1.450.39 2.590 4.490L21 11.490c.81-.23 1.280-1.050 1.070-1.850z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M20.500 3 15 5.100 9 3 3.360 4.900A.5.5 0 0 0 3 5.380V20.500c0 .28.22.5.5.5L9 18.900l6 2.100 5.640-1.900a.5.5 0 0 0 .36-.48V3.500a.5.5 0 0 0-.5-.5zM15 19l-6-2.110V5l6 2.110z"/></symbol>
+  <symbol id="i-card" viewBox="0 0 24 24"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H4v-6h16zm0-10H4V6h16z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2zm0-8h-2V7h2z"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M21 18v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1h-9a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2zm-9-2h10V8H12zm4-2.500a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3z"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.410 17.590 5 12 10.590 6.410 5 5 6.410 10.590 12 5 17.590 6.410 19 12 13.410 17.590 19 19 17.590 13.410 12z"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M6.990 11 3 15l3.990 4v-3H14v-2H6.990zM21 9l-3.990-4v3H10v2h7.010v3z"/></symbol>
+</svg>
 <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
 <p class="soon-bar" data-i18n="soonBar">Coming soon. Bookings aren’t open yet, so you can preview the checkout with test ETH, which has no value.</p>
 
@@ -22,38 +36,36 @@
     <svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#0a2547" d="M4 36 22 4h14v32z"/><path fill="#c8102e" d="M10.7 24 14 18h22v6z"/></svg>
     <span>AB&amp;T Airlines</span>
   </a>
-  <nav id="nav" aria-label="Main">
-    <a href="#flights" data-i18n="navFlights">Flights</a>
-    <a href="#charter" data-i18n="navCharter">Private jets</a>
-    <a href="#network" data-i18n="navMap">Route map</a>
-    <a href="#pay" data-i18n="navPay">Paying</a>
-    <a href="#about" data-i18n="navAbout">About</a>
+  <nav class="nav" id="nav" aria-label="Main">
+    <a href="#flights"><svg class="icon" aria-hidden="true"><use href="#i-flight"/></svg><span data-i18n="navFlights">Flights</span></a>
+    <a href="#charter"><svg class="icon" aria-hidden="true"><use href="#i-takeoff"/></svg><span data-i18n="navCharter">Private jets</span></a>
+    <a href="#network"><svg class="icon" aria-hidden="true"><use href="#i-map"/></svg><span data-i18n="navMap">Route map</span></a>
+    <a href="#pay"><svg class="icon" aria-hidden="true"><use href="#i-card"/></svg><span data-i18n="navPay">Paying</span></a>
+    <a href="#about"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n="navAbout">About</span></a>
   </nav>
   <div class="head-actions">
     <button class="btn quiet" id="lang" type="button" aria-label="Passa all'italiano" lang="it">Italiano</button>
-    <button class="btn line" id="wallet-btn" type="button">Connect wallet</button>
-    <button class="btn quiet menu" id="menu" type="button" aria-expanded="false" aria-controls="nav" data-i18n="menu">Menu</button>
+    <button class="btn tonal" id="wallet-btn" type="button"><svg class="icon" aria-hidden="true"><use href="#i-wallet"/></svg><span id="wallet-text">Connect wallet</span></button>
   </div>
 </header>
 
 <main id="main">
 <section class="hero" id="top">
-  <img src="img/hero.jpg" width="2900" height="1500" alt="" fetchpriority="high">
   <div class="hero-text">
     <h1 data-i18n="heroTitle">Missoula to Milan, nonstop.</h1>
     <p data-i18n="heroText">Three flights a day each way, eleven and a half hours in the air, and a private jet when the schedule doesn’t suit you.</p>
   </div>
+  <img src="img/hero.jpg" width="2900" height="1500" alt="" fetchpriority="high">
 </section>
 
 <form class="search" id="search" novalidate>
-  <label><span data-i18n="from">From</span>
+  <label class="field"><span data-i18n="from">From</span>
     <select id="from"><option value="MSO">Missoula (MSO)</option><option value="MXP" data-i18n="milan">Milan Malpensa (MXP)</option></select></label>
-  <button class="swap" id="swap" type="button" aria-label="Swap airports" data-i18n-label="swap">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14m-4-4 4 4-4 4M20 16H6m4-4-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  <label><span data-i18n="to">To</span>
+  <button class="icon-btn swap" id="swap" type="button" aria-label="Swap airports" data-i18n-label="swap"><svg class="icon" aria-hidden="true"><use href="#i-swap"/></svg></button>
+  <label class="field"><span data-i18n="to">To</span>
     <select id="to"><option value="MXP" data-i18n="milan">Milan Malpensa (MXP)</option><option value="MSO">Missoula (MSO)</option></select></label>
-  <label><span data-i18n="date">Departure</span><input type="date" id="date" required></label>
-  <label><span data-i18n="passengers">Passengers</span>
+  <label class="field"><span data-i18n="date">Departure</span><input type="date" id="date" required></label>
+  <label class="field"><span data-i18n="passengers">Passengers</span>
     <select id="pax"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
   <button class="btn solid" type="submit" data-i18n="showFlights">Show flights</button>
 </form>
@@ -94,7 +106,7 @@
     <p data-i18n="payText">Fares are paid in ETH on Sepolia, Ethereum’s test network. Test ETH is free from a faucet and has no value, so you can try the whole checkout without spending anything.</p>
   </div>
   <div class="wallets">
-    <article>
+    <article class="card">
       <h3>Ledger</h3>
       <p data-i18n="ledgerText">Your keys stay on the device, and you approve the amount and address on its screen.</p>
       <ul>
@@ -105,7 +117,7 @@
       <button class="btn line" type="button" data-connect="ledger" data-i18n="connectLedger">Connect Ledger by USB</button>
       <p class="note" id="ledger-off" data-i18n="ledgerOff" hidden>USB isn’t available in this browser. For that, open this page in Chrome, Edge or Opera on a computer.</p>
     </article>
-    <article>
+    <article class="card">
       <h3 data-i18n="browserWallet">MetaMask or browser wallet</h3>
       <p data-i18n="browserText">Any Ethereum wallet that runs as a browser extension works here.</p>
       <ul>
@@ -124,7 +136,7 @@
     <p data-i18n="aboutText">AB&amp;T was founded by Addison Boyer, Asia, Brad and Tommy to link two places they care about: western Montana and northern Italy.</p>
     <button class="btn line" type="button" data-contact data-i18n="contact">Contact us</button>
   </div>
-  <dl>
+  <dl class="facts">
     <div><dt data-i18n="fact1">flights a day</dt><dd>6</dd></div>
     <div><dt data-i18n="fact2">in the air</dt><dd>11h 30m</dd></div>
     <div><dt data-i18n="fact3">stops on the way</dt><dd>0</dd></div>
@@ -153,7 +165,7 @@
 </footer>
 
 <dialog id="checkout" aria-labelledby="co-title">
-  <div class="dlg-head"><h2 id="co-title" tabindex="-1"></h2><button class="close" type="button" data-close aria-label="Close" data-i18n-label="close">×</button></div>
+  <div class="dlg-head"><h2 id="co-title" tabindex="-1"></h2><button class="icon-btn close" type="button" data-close aria-label="Close" data-i18n-label="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <ol class="steps" id="steps"></ol>
   <div id="co-body"></div>
   <p class="msg" id="co-msg" role="alert" hidden></p>
@@ -161,10 +173,10 @@
 </dialog>
 
 <dialog id="contact" aria-labelledby="ct-title">
-  <div class="dlg-head"><h2 id="ct-title" data-i18n="contact">Contact us</h2><button class="close" type="button" data-close aria-label="Close" data-i18n-label="close">×</button></div>
+  <div class="dlg-head"><h2 id="ct-title" data-i18n="contact">Contact us</h2><button class="icon-btn close" type="button" data-close aria-label="Close" data-i18n-label="close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <form id="contact-form">
-    <label><span data-i18n="subject">Subject</span><input id="ct-subject" required maxlength="120"></label>
-    <label><span data-i18n="message">Message</span><textarea id="ct-message" rows="6" required maxlength="3000"></textarea></label>
+    <label class="field"><span data-i18n="subject">Subject</span><input id="ct-subject" required maxlength="120"></label>
+    <label class="field"><span data-i18n="message">Message</span><textarea id="ct-message" rows="6" required maxlength="3000"></textarea></label>
     <p class="note" data-i18n="contactNote">This opens a draft issue on our public GitHub page for you to check and post. Leave out anything private.</p>
     <div class="dlg-foot"><button class="btn solid" type="submit" data-i18n="contactSend">Continue on GitHub</button></div>
   </form>

@@ -1,0 +1,69 @@
+/* Molecules: small groups of atoms. */
+
+/* Outlined text field: the label sits in the border */
+.field { position: relative; display: block; }
+.field > span { position: absolute; z-index: 1; top: -8px; left: 12px; padding: 0 var(--s1); background: var(--surface); color: var(--on-surface-variant); font: var(--label-small); }
+
+.brand { display: flex; align-items: center; gap: var(--s2); min-height: 48px; text-decoration: none; font-weight: 700; font-stretch: 112%; font-size: 1.05rem; white-space: nowrap; }
+.brand svg { width: 28px; flex: none; }
+
+/* Card */
+.card { border-radius: var(--shape-m); background: var(--surface); }
+
+/* Departure and arrival */
+.times { display: grid; grid-template-columns: auto 1fr auto; gap: var(--s3); align-items: center; }
+.times time { font-size: clamp(1.7rem, 1.4rem + 1vw, 2.25rem); font-weight: 600; color: var(--on-surface); font-variant-numeric: tabular-nums; line-height: 1.1; display: block; }
+.times sup { font-size: .85rem; font-weight: 600; color: var(--primary); margin-left: 3px; }
+.path { text-align: center; font: var(--body-small); }
+.path i { display: block; height: 2px; background: var(--tertiary); position: relative; margin-top: 5px; }
+.path i::before, .path i::after { content: ""; position: absolute; left: 0; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--tertiary); }
+.path i::after { left: auto; right: 0; }
+
+.plane, .fare { font: var(--body-small); }
+.plane b { display: block; color: var(--on-surface); }
+.fare b { display: block; font-size: 1.5rem; color: var(--on-surface); line-height: 1.2; }
+
+/* Section heading with its introduction */
+.split-head { display: grid; gap: var(--s4) var(--s12); margin-bottom: var(--s8); }
+.split-head p { max-width: 36em; }
+@media (min-width: 840px) { .split-head { grid-template-columns: 1fr 1fr; align-items: end; } }
+
+/* Range bar */
+.bar { display: grid; gap: 2px; padding: 5px 0; color: var(--on-surface); font-size: .95rem; }
+.bar > span { position: relative; z-index: 1; justify-self: start; background: var(--surface-container); }
+.bar div { position: relative; height: 30px; }
+.bar i { position: absolute; inset: 0 auto 0 0; background: var(--tertiary); border-radius: 0 var(--shape-xs) var(--shape-xs) 0; }
+.bar.short i { background: var(--tertiary-dim); }
+.bar b { position: absolute; top: 0; z-index: 1; line-height: 30px; padding-left: var(--s2); font-weight: 600; font-variant-numeric: tabular-nums; background: var(--surface-container) content-box; }
+.mark { position: absolute; top: -8px; bottom: 0; left: calc(100% * var(--at)); border-left: 2px solid var(--primary); }
+.mark span { position: absolute; bottom: 100%; left: 0; transform: translateX(-60%); white-space: nowrap; color: var(--primary); font: var(--label); }
+@media (min-width: 600px) {
+  .bar { grid-template-columns: 190px 1fr; align-items: center; gap: var(--s3); }
+  .mark { left: calc(202px + (100% - 202px) * var(--at)); }
+  .mark span { transform: translateX(-50%); }
+}
+
+/* Selectable list item */
+.choice { width: 100%; min-height: 72px; display: flex; justify-content: space-between; align-items: center; gap: var(--s4); text-align: left; padding: var(--s3) var(--s4); margin-top: var(--s2); border: 1px solid var(--outline-variant); border-radius: var(--shape-m); background: var(--surface); cursor: pointer; }
+.choice:disabled { opacity: .55; cursor: default; }
+.choice[data-off] { opacity: 1; background: var(--surface-dim); }
+.choice[data-off] b { color: var(--on-surface-variant); }
+.choice b { display: block; }
+.choice small { font: var(--body-small); color: var(--on-surface-variant); }
+.choice > span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Stepper */
+.steps { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--s2); margin: var(--s2) 0 var(--s6); font: var(--body-small); }
+.steps li { border-top: 4px solid var(--outline-variant); padding-top: var(--s2); }
+.steps .on { border-color: var(--primary); color: var(--on-surface); font-weight: 600; }
+.steps .done { border-color: var(--secondary); }
+
+/* Summary rows */
+.sum > div { display: flex; justify-content: space-between; gap: 20px; padding: 10px 0; border-bottom: 1px solid var(--outline-variant); }
+.sum dd { color: var(--on-surface); font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.sum .total { border-bottom: 0; font-size: 1.2rem; }
+.sum .total dt { color: var(--on-surface); font-weight: 600; }
+
+.msg { margin-top: var(--s4); padding: var(--s3) var(--s4); border-radius: var(--shape-m); background: var(--error-container); color: var(--on-error-container); overflow-wrap: anywhere; }
+.msg.info { background: var(--surface-container); color: var(--on-surface); }
+.how { padding-left: 1.3em; display: grid; gap: 10px; margin: var(--s4) 0; color: var(--on-surface); }

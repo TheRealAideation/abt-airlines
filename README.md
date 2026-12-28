@@ -16,7 +16,8 @@ Wallets need HTTPS or `localhost`; opening `index.html` directly from disk is no
 
 | Path | What it is |
 | --- | --- |
-| `index.html`, `css/site.css` | Page and styles |
+| `index.html` | The page |
+| `css/` | Styles, by atomic design layer: Material 3 tokens, atoms, molecules, organisms, templates |
 | `js/app.js` | Flights, jets, map and checkout |
 | `js/i18n.js` | Italian text, and script text in both languages |
 | `src/wallet.js` | Wallet code: MetaMask and Ledger |

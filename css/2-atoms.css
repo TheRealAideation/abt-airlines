@@ -1,0 +1,44 @@
+/* Atoms: single elements. */
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: var(--app-bar); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--surface); color: var(--on-surface-variant); font: var(--body); overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3, p, dl, dd, ol, ul { margin: 0; }
+h1, h2, h3 { color: var(--on-surface); text-wrap: balance; }
+h1, h2 { font-stretch: 112%; letter-spacing: -.015em; }
+h2 { font: var(--headline); font-stretch: 112%; }
+h3 { font: var(--title); }
+img { max-width: 100%; height: auto; display: block; }
+a { color: var(--on-surface); }
+button, input, select, textarea { font: inherit; color: var(--on-surface); }
+button { touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--tertiary); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
+[hidden] { display: none !important; }
+
+.icon { width: 24px; height: 24px; flex: none; fill: currentColor; }
+.note { font: var(--body-small); }
+.skip { position: absolute; left: -999px; z-index: 2000; background: var(--surface); padding: var(--s3) var(--s4); }
+.skip:focus { left: var(--s2); top: var(--s2); }
+
+/* State layer: a tint of the content color on hover and press */
+.btn, .icon-btn, .choice, .nav a { position: relative; }
+.btn::after, .icon-btn::after, .choice::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; pointer-events: none; transition: opacity var(--motion); }
+@media (hover: hover) { :is(.btn, .icon-btn, .choice):hover:not(:disabled)::after { opacity: .08; } }
+:is(.btn, .icon-btn, .choice):active:not(:disabled)::after { opacity: .16; }
+
+/* Buttons: filled, tonal, outlined, text */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 48px; padding: var(--s2) var(--s6); border: 0; border-radius: var(--shape-full); background: none; color: var(--on-surface); font: var(--label); text-align: center; text-decoration: none; cursor: pointer; }
+.solid { background: var(--primary); color: var(--on-primary); }
+.tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+.line { box-shadow: inset 0 0 0 1px var(--outline); }
+.quiet { padding-inline: var(--s3); }
+.btn:disabled { background: var(--surface-dim); box-shadow: none; color: var(--on-surface-variant); opacity: .7; cursor: default; }
+.quiet:disabled { background: none; }
+
+.icon-btn { width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; flex: none; cursor: pointer; }
+
+/* Inputs: 16px text stops iPhones zooming in on focus */
+input, select, textarea { display: block; width: 100%; min-height: 56px; margin: 0; padding: var(--s3) var(--s4); border: 1px solid var(--outline); border-radius: var(--shape-xs); background-color: transparent; font: var(--body); -webkit-appearance: none; appearance: none; }
+:is(input, select, textarea):focus { outline: 2px solid var(--on-surface); outline-offset: -2px; }
+select { padding-right: 40px; text-overflow: ellipsis; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2333465f'%3E%3Cpath d='m7 10 5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 8px center / 24px; }
+::-webkit-date-and-time-value { text-align: left; }
