@@ -293,7 +293,7 @@ function afterConnect() {
 let appLibrary;
 const loadAppLibrary = () => (appLibrary ??= new Promise((done, failed) => {
   const s = document.createElement('script');
-  s.src = 'js/walletconnect.bundle.js';
+  s.src = 'js/walletconnect.bundle.js?v=4a852162';
   s.onload = () => done(window.AbtWalletConnect);
   s.onerror = () => { appLibrary = undefined; s.remove(); failed(Object.assign(new Error('appOffline'), { code: 'appOffline' })); };
   document.head.append(s);

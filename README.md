@@ -30,6 +30,8 @@ After changing anything in `src/`, rebuild the bundles and commit them:
     npm install
     npm run build
 
+Before committing any change to CSS or JavaScript, run `npm run stamp`. It updates the version in each file's address, so visitors never get a mix of old and new files.
+
 ## Payments
 
 Payments use Sepolia, an Ethereum test network, so the ETH has no value. The network is set in one place, at the top of `src/wallet.js`. The receiving address and preview exchange rate are at the top of `js/app.js`.

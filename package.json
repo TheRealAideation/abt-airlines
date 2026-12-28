@@ -3,6 +3,7 @@
   "private": true,
   "description": "AB&T Airlines website. Only the wallet bundle needs a build step.",
   "scripts": {
+    "stamp": "node scripts/stamp.mjs",
     "build": "esbuild src/wallet.js --bundle --minify --format=iife --global-name=AbtWallet --platform=browser --target=es2020 --inject:src/buffer-shim.js --define:global=globalThis --define:process.env.NODE_ENV='\"production\"' --outfile=js/wallet.bundle.js && esbuild src/walletconnect.js --bundle --minify --format=iife --global-name=AbtWalletConnect --platform=browser --target=es2020 --inject:src/buffer-shim.js --define:global=globalThis --define:process.env.NODE_ENV='\"production\"' --outfile=js/walletconnect.bundle.js"
   },
   "devDependencies": {
