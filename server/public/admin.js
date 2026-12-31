@@ -1,7 +1,8 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 const errors = {
-  badAddress: 'That isn’t a valid Ethereum address. Copy it again from your wallet.',
+  badAddress: 'That isn’t a valid address for this currency. Copy it again from your wallet.',
+  realNetwork: 'That’s a real-money address. The site only takes test coins for now, so use an address from the test network.',
   wrongCode: 'That setup code is wrong.',
   codeUsed: 'That setup code has already been used. To replace the passkey, set a new SETUP_CODE on the server first.',
   noSetupCode: 'The server has no setup code yet. Set SETUP_CODE, with at least 24 characters.',
@@ -11,6 +12,12 @@ const errors = {
   cancelled: 'The passkey request was closed. Nothing was changed.',
   exists: 'This device couldn’t create a passkey. Try another device or browser.',
   offline: 'Couldn’t reach the server. Check your connection and try again.',
+};
+const names = { eth: 'Ethereum', btc: 'Bitcoin', zec: 'Zcash' };
+const hints = {
+  eth: 'Your usual Ethereum address works on the Sepolia test network too. Check it on your Ledger.',
+  btc: 'Use a Bitcoin Testnet4 address. Most start with tb1.',
+  zec: 'Use a Zcash test network address. One starting with utest1 is shielded, so payments stay private. One starting with tm is public.',
 };
 const bytes = (s) => Uint8Array.from(atob(s.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
 const b64 = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
@@ -29,9 +36,14 @@ async function call(path, body) {
   return data;
 }
 async function show() {
-  const { address, changedAt, hasOwner } = await call('/config');
-  $('current').textContent = address ?? 'No address yet. The checkout can’t take payments until you add one.';
-  $('changed').textContent = changedAt ? `Last changed ${new Date(changedAt).toLocaleString()}` : '';
+  const { addresses, hasOwner } = await call('/config');
+  $('current').replaceChildren(...Object.entries(names).flatMap(([id, name]) => {
+    const dt = document.createElement('dt'), dd = document.createElement('dd');
+    dt.textContent = name;
+    dd.textContent = addresses[id]?.address ?? 'Not set';
+    if (addresses[id]) { const when = document.createElement('small'); when.textContent = `Changed ${new Date(addresses[id].changedAt).toLocaleString()}`; dd.append(when); }
+    return [dt, dd];
+  }));
   $('change').hidden = !hasOwner;
   $('setup').open = !hasOwner;
   $('setup-title').textContent = hasOwner ? 'Replace the passkey' : 'Set up this page';
@@ -59,15 +71,15 @@ onSubmit($('enroll'), async () => {
     response: { clientDataJSON: b64(c.response.clientDataJSON), attestationObject: b64(c.response.attestationObject) },
   } });
   $('code').value = '';
-  return 'Passkey created. Only it can change the address now.';
+  return 'Passkey created. Only it can change the addresses now.';
 });
 
 onSubmit($('change'), async () => {
-  const start = await call('/api/change/start', { address: $('address').value.trim() });
-  if (!confirm(`Send all payments to this address?\n\n${start.address}`)) throw fail('cancelled');
+  const start = await call('/api/change/start', { currency: $('currency').value, address: $('address').value.trim() });
+  if (!confirm(`Send all ${names[start.currency]} payments to this address?\n\n${start.address}`)) throw fail('cancelled');
   const { options } = start;
   const c = await navigator.credentials.get({ publicKey: { ...options, challenge: bytes(options.challenge), allowCredentials: options.allowCredentials.map((a) => ({ ...a, id: bytes(a.id) })) } }).catch((e) => { throw passkeyError(e); });
-  await call('/api/change/finish', { address: start.address, expires: start.expires, response: {
+  await call('/api/change/finish', { currency: start.currency, address: start.address, expires: start.expires, response: {
     id: c.id, rawId: b64(c.rawId), type: c.type, clientExtensionResults: {},
     response: { clientDataJSON: b64(c.response.clientDataJSON), authenticatorData: b64(c.response.authenticatorData), signature: b64(c.response.signature) },
   } });
@@ -75,4 +87,7 @@ onSubmit($('change'), async () => {
   return 'Address saved. New payments go there.';
 });
 
-show().catch((e) => { $('current').textContent = 'Unavailable'; say(errors[e.code] ?? 'Something went wrong. Reload the page.', true); });
+const hint = () => { $('hint').textContent = hints[$('currency').value]; };
+$('currency').addEventListener('change', hint);
+hint();
+show().catch((e) => { $('current').textContent = ''; say(errors[e.code] ?? 'Something went wrong. Reload the page.', true); });

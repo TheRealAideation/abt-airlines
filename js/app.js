@@ -3,12 +3,14 @@
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const W = window.AbtWallet;
+const C = window.AbtCoins;
 
 /* ---------- Data ---------- */
 
 // Address of the wallet settings server (see server/README.md), such as 'https://name.workers.dev'.
-// Once set, the server decides where payments go and DEFAULT_RECIPIENT is ignored.
-const WALLET_SETTINGS_URL = '';
+// The owner sets the addresses there. DEFAULT_RECIPIENT is used for Ethereum only until the
+// owner saves one; Bitcoin and Zcash open once they have an address.
+const WALLET_SETTINGS_URL = 'https://abt-wallet-settings.aideation-access.workers.dev';
 const DEFAULT_RECIPIENT = '0x834F4FE6A07a9C8C67846Bb435D413e6033cd5cf';
 const FAUCET = 'https://cloud.google.com/application/web3/faucet/ethereum/sepolia';
 const WEI_PER_DOLLAR = 30000000000000n; // preview rate: $1 = 0.00003 ETH
@@ -68,7 +70,7 @@ function applyLanguage() {
   $('lang').textContent = lang === 'en' ? 'Italiano' : 'English';
   $('lang').lang = lang === 'en' ? 'it' : 'en';
   $('lang').setAttribute('aria-label', lang === 'en' ? 'Passa all’italiano' : 'Switch to English');
-  renderFlights(); renderJets(); renderWalletButton();
+  renderFlights(); renderJets(); renderWalletButton(); renderPaySection();
 }
 $('lang').onclick = () => {
   lang = lang === 'en' ? 'it' : 'en';
@@ -223,15 +225,74 @@ let paid = null;
 let recipientRun = 0;
 let recipient = null; // where the payment goes, as shown to the visitor
 
-async function loadRecipient() {
-  if (!WALLET_SETTINGS_URL) return DEFAULT_RECIPIENT;
+let currency = 'eth';                // the visitor's choice, shared by the page and the checkout
+let open = { eth: true };            // currencies that have an address
+let request = null;                  // Bitcoin or Zcash payment being made, from AbtCoins
+let watchRun = 0;
+
+async function loadAddresses() {
   try {
     const r = await fetch(new URL('/config', WALLET_SETTINGS_URL), { cache: 'no-store', signal: AbortSignal.timeout(10000) });
     if (!r.ok) throw new Error(`Wallet settings ${r.status}`);
-    return W.getAddress((await r.json()).address);
+    const { addresses } = await r.json();
+    const coin = (id) => (C.isTestAddress(id, addresses[id]?.address) ? addresses[id].address : null);
+    return { eth: addresses.eth ? W.getAddress(addresses.eth.address) : DEFAULT_RECIPIENT, btc: coin('btc'), zec: coin('zec') };
   } catch (e) {
-    // Never fall back to another address: the owner may have stopped using it.
+    // Never guess an address: the owner may have changed it.
     throw Object.assign(new Error('noRecipient', { cause: e }), { code: 'noRecipient' });
+  }
+}
+const loadRecipient = async () => (await loadAddresses()).eth;
+
+/* ---------- Currency picker, used on the page and in the checkout ---------- */
+
+const coinIcon = (id) => `<svg class="coin-icon" aria-hidden="true"><use href="#c-${id}"/></svg>`;
+const amountIn = (id, dollars) => (id === 'eth' ? `${eth(BigInt(dollars) * WEI_PER_DOLLAR)} ETH` : coinAmount(C.price(id, dollars), id));
+const coinAmount = (units, id) => { const s = C.format(units); return `${lang === 'it' ? s.replace('.', ',') : s} ${C.coins[id].unit}`; };
+
+// In the checkout, a currency without an address can't be chosen.
+function pickerHtml(name, dollars) {
+  return `<fieldset class="picker"><legend>${T.payWith}</legend><div>${['eth', 'btc', 'zec'].map((id) => {
+    const off = !open[id];
+    const detail = dollars == null ? T.tag[id] : off ? T.soon : amountIn(id, dollars);
+    return `<label class="coin"><input type="radio" name="${name}" value="${id}"${id === currency ? ' checked' : ''}${off && dollars != null ? ' disabled data-off' : ''}>${coinIcon(id)}<b>${T.coin[id]}</b><small>${detail}</small></label>`;
+  }).join('')}</div></fieldset>`;
+}
+
+function renderPaySection() {
+  $('pay-picker').innerHTML = pickerHtml('page-coin');
+  $('pay-eth').hidden = currency !== 'eth';
+  $('pay-coin').hidden = currency === 'eth';
+  if (currency === 'eth') return;
+  const list = (items) => `<ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul>`;
+  const [how, about] = [T.how[currency], T.about[currency]];
+  $('pay-coin').innerHTML = `<article class="card"><h3>${coinIcon(currency)}${how.title}</h3><p>${how.text}</p>${list(how.steps)}
+    ${open[currency] ? `<a class="btn solid" href="#flights">${T.chooseFlight}</a>` : `<p class="msg info">${T.notOpen(T.coin[currency])}</p>`}</article>
+    <article class="card"><h3>${currency === 'zec' ? '<svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>' : ''}${about.title}</h3><p>${about.text}</p>${list(about.points)}<p class="note">${about.note}</p></article>`;
+}
+function choose(id, picker) {
+  currency = id;
+  renderPaySection();
+  if (dlg.open && step === 1) render();
+  document.querySelector(`${picker} input:checked`)?.focus();
+}
+$('pay-picker').onchange = (e) => choose(e.target.value, '#pay-picker');
+
+async function refreshOpen() {
+  const found = await loadAddresses().catch(() => null);
+  if (!found) return;
+  const now = { eth: true, btc: Boolean(found.btc), zec: Boolean(found.zec) };
+  if (now.btc === Boolean(open.btc) && now.zec === Boolean(open.zec)) return;
+  open = now;
+  const onPage = $('pay-picker').contains(document.activeElement);
+  renderPaySection();
+  if (onPage) document.querySelector('#pay-picker input:checked').focus();
+  // Replace only the picker, so a click on Continue at this moment still counts.
+  const picker = dlg.open && !busy && dlg.querySelector('.picker');
+  if (picker) {
+    const picking = picker.contains(document.activeElement);
+    picker.outerHTML = pickerHtml('coin', trip.pax * PRICE);
+    if (picking) dlg.querySelector('.picker input:checked')?.focus();
   }
 }
 
@@ -239,6 +300,7 @@ const totalWei = () => BigInt(PRICE * trip.pax) * WEI_PER_DOLLAR;
 const row = (k, v, cls = '') => `<div class="${cls}"><dt>${k}</dt><dd>${v}</dd></div>`;
 const button = (act, text, cls) => `<button class="btn ${cls}" type="button" data-act="${act}">${text}</button>`;
 
+const explorerFor = (id) => (currency === 'eth' || !trip ? `${W.network.explorer}/tx/${id}` : C.coins[currency].explorer(id));
 function message(text, kind = 'error', hash, faucet) {
   const el = $('co-msg');
   el.hidden = !text;
@@ -246,7 +308,7 @@ function message(text, kind = 'error', hash, faucet) {
   el.textContent = text || '';
   if (hash) {
     const a = document.createElement('a');
-    a.href = `${W.network.explorer}/tx/${hash}`; a.target = '_blank'; a.rel = 'noopener'; a.textContent = short(hash);
+    a.href = explorerFor(hash); a.target = '_blank'; a.rel = 'noopener'; a.textContent = short(hash);
     el.append(' ', a);
   }
   if (faucet) {
@@ -258,14 +320,17 @@ function message(text, kind = 'error', hash, faucet) {
 const showError = (e) => { console.error(e); message(T.err[e?.code] || T.err.unknown, 'error', e?.hash, e?.code === 'insufficientFunds'); };
 
 function render() {
-  const titles = { 1: T.review, 2: pairing ? (testSetup ? T.testTitle : T.appTitle) : accounts ? T.pickAccount : session ? T.connected : T.wallet, 3: T.confirm, 4: T.paid };
+  const byCoin = trip && currency !== 'eth';
+  const dollars = trip ? trip.pax * PRICE : 0;
+  const titles = { 1: T.review, 2: pairing ? (testSetup ? T.testTitle : T.appTitle) : accounts ? T.pickAccount : session ? T.connected : T.wallet, 3: byCoin ? T.sendTitle(T.coin[currency]) : T.confirm, 4: byCoin ? (paid ? T.received : T.thanks) : T.paid };
   $('co-title').textContent = titles[step];
   $('steps').hidden = !trip || step === 4;
-  $('steps').innerHTML = [T.s1, T.s2, T.s3].map((s, i) => `<li class="${i + 1 === step ? 'on' : i + 1 < step ? 'done' : ''}"${i + 1 === step ? ' aria-current="step"' : ''}>${s}</li>`).join('');
+  $('steps').innerHTML = (byCoin ? [[1, T.s1], [3, T.s3]] : [[1, T.s1], [2, T.s2], [3, T.s3]]).map(([n, s]) => `<li class="${n === step ? 'on' : n < step ? 'done' : ''}"${n === step ? ' aria-current="step"' : ''}>${s}</li>`).join('');
   const tripHtml = trip ? `<div class="trip card"><p>${longDate(trip.date)}, ${esc(trip.flight.number)}</p>${timesHtml(trip.flight)}</div>` : '';
   let body = '', foot = '';
   if (step === 1) {
-    body = `${tripHtml}<dl class="sum">${row(T.fare, `${trip.pax} × $${PRICE} = $${num(trip.pax * PRICE)}`)}${row(T.feeRow, T.feeText)}${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl><p class="note">${T.rate}</p>`;
+    body = `${tripHtml}${pickerHtml('coin', dollars)}${currency === 'zec' ? `<p class="msg info private"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span>${T.zecShort}</span></p>` : ''}
+      <dl class="sum">${row(T.fare, `${trip.pax} × $${PRICE} = $${num(dollars)}`)}${row(T.feeRow, T.feeText)}${row(T.total, amountIn(currency, dollars), 'total')}</dl><p class="note">${T.rateFor(amountIn(currency, 1))}</p>`;
     foot = button('next', T.next, 'solid') + button('close', T.cancel, 'quiet');
   } else if (step === 2 && accounts) {
     body = accounts.map((a, i) => `<button class="choice" type="button" data-account="${i}"><span><b>${T.account(a.index + 1)}</b><small>${short(a.address)}</small></span><span data-balance="${i}">${a.balance == null ? '' : balanceText(a.balance)}</span></button>`).join('');
@@ -279,6 +344,12 @@ function render() {
   } else if (step === 2) {
     body = [...(WALLETCONNECT_PROJECT_ID ? [['ledgerApp', T.app, T.appSub]] : []), ['ledger', T.ledger, ledgerOk ? T.ledgerSub : T.ledgerNeeds, !ledgerOk], ['browser', T.browser, T.browserSub]].map(([k, a, b, off]) => `<button class="choice" type="button" data-pick="${k}"${off ? ' disabled data-off' : ''}><span><b>${a}</b><small>${b}</small></span><span aria-hidden="true">${off ? '' : '→'}</span></button>`).join('');
     foot = trip ? button('back', T.back, 'quiet') : '';
+  } else if (step === 3 && byCoin) {
+    body = request ? requestHtml() : `<p>${T.preparing}</p>`;
+    foot = (request ? (request.shielded ? button('declare', T.declare, 'solid') : `<a class="btn solid" href="${esc(request.uri)}">${T.openWallet}</a>`) : '') + button('back', T.back, 'quiet');
+  } else if (step === 4 && byCoin) {
+    body = `<br>${tripHtml}<dl class="sum">${row(T.reference, request.reference)}${row(T.total, coinAmount(request.units, currency), 'total')}</dl>${paid ? `<p><a href="${explorerFor(encodeURIComponent(paid))}" target="_blank" rel="noopener">${T.tx}</a></p>` : `<p class="msg info">${T.declared}</p>`}`;
+    foot = button('close', T.done, 'solid');
   } else if (step === 3) {
     body = `${tripHtml}<dl class="sum">${row(T.from, session.address)}${row(T.to, recipient ?? '…')}${row(T.network, T.networkName)}${row(T.total, `${eth(totalWei())} ETH`, 'total')}</dl>`;
     if (session.canPay === false) {
@@ -293,16 +364,70 @@ function render() {
   $('co-foot').innerHTML = foot;
   message('');
 }
+const copyRow = (what, label, value) => `<div class="copy-row"><span><small>${label}</small><b>${value}</b></span><button class="icon-btn" type="button" data-copy="${what}" aria-label="${T.copy(label)}"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg></button></div>`;
+function requestHtml() {
+  const { shielded, reference, address, units, uri } = request;
+  const privacy = currency === 'zec' ? `<p class="note private"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg><span>${shielded ? T.shieldedNote : T.publicNote}</span></p>` : '';
+  return `<div class="request"><div class="qr" role="img" aria-label="${T.qrLabel}">${C.qrSvg(uri)}</div><div>
+    ${copyRow('amount', T.sendExactly, coinAmount(units, currency))}${copyRow('address', T.to, esc(address))}${shielded ? copyRow('reference', T.memo, reference) : ''}</div></div>
+    <p class="watch${shielded ? ' still' : ''}" id="watch" role="status">${shielded ? T.cantSee : T.watching}</p>
+    <p class="note">${T.testOnly(C.coins[currency].name)}${C.coins[currency].faucet ? ` <a href="${C.coins[currency].faucet}" target="_blank" rel="noopener">${T.getTest}</a>` : ''}</p>${privacy}`;
+}
+
+const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
+async function startRequest(previous) {
+  const mine = ++watchRun;
+  const coin = currency, dollars = trip.pax * PRICE;
+  const here = () => mine === watchRun && dlg.open;
+  let address;
+  try {
+    address = (await loadAddresses())[coin];
+    if (!address) throw Object.assign(new Error('noRecipient'), { code: 'noRecipient' });
+  } catch (e) {
+    if (!here()) return;
+    request = previous; // kept for the next try
+    showError(e);
+    $('co-foot').innerHTML = button('retry', T.retry, 'solid') + button('back', T.back, 'quiet');
+    return;
+  }
+  if (!here()) return;
+  // Coming back to the same payment keeps its amount, in case it was already sent.
+  const same = previous?.coin === coin && previous.dollars === dollars && previous.address === address && !previous.done;
+  request = same ? previous : C.createRequest(coin, address, dollars);
+  render();
+  if (request.shielded) return;
+  const mineRequest = request;
+  let misses = 0, seen = null;
+  while (here()) {
+    try {
+      const found = await C.coins[coin].find(mineRequest);
+      if (!here()) return;
+      misses = 0;
+      if (found && !seen) { seen = found; paid = found.id; mineRequest.done = true; go(4); message(T.waiting, 'info'); }
+      if (found?.confirmed) { message(T.confirmed, 'info'); return; }
+      if (!seen) $('watch').textContent = T.watching;
+    } catch (e) {
+      if (!here()) return;
+      if (++misses === 3 && !seen) $('watch').textContent = T.watchTrouble;
+    }
+    await pause(8000);
+  }
+}
+
 function go(n) {
   step = n;
+  const previous = request;
+  if (n === 3) request = null; // shown again only once its address is confirmed
   render();
   $('co-title').focus();
-  if (n === 3 && session.canPay !== false) showRecipient();
+  if (n === 3 && currency !== 'eth') startRequest(previous);
+  else if (n === 3 && session.canPay !== false) showRecipient();
+  else if (n !== 4) watchRun++;
 }
 async function showRecipient() {
   const mine = ++recipientRun;
   const payButton = () => dlg.querySelector('[data-act=pay]');
-  const here = () => mine === recipientRun && dlg.open && step === 3 && session;
+  const here = () => mine === recipientRun && dlg.open && step === 3 && session && currency === 'eth';
   recipient = null;
   payButton().disabled = true;
   try {
@@ -324,6 +449,8 @@ function setBusy(on) {
 function openCheckout(t) {
   trip = t; paid = null; accounts = null;
   step = t ? 1 : 2;
+  if (t && !open[currency]) currency = 'eth';
+  refreshOpen();
   render();
   if (!dlg.open) dlg.showModal();
   $('co-title').focus();
@@ -331,7 +458,7 @@ function openCheckout(t) {
 function afterConnect() {
   accounts = null;
   renderWalletButton();
-  if (trip) go(3); else dlg.close();
+  if (trip && currency === 'eth') go(3); else dlg.close();
 }
 
 let appLibrary;
@@ -442,7 +569,12 @@ dlg.onclick = (e) => {
   if (b.dataset.pick) return connect(b.dataset.pick);
   if (b.dataset.account) { session = W.useLedgerAccount(accounts[b.dataset.account]); return afterConnect(); }
   const act = b.dataset.act;
-  if (act === 'next') go(session ? 3 : 2);
+  if (b.dataset.copy) {
+    const value = { amount: C.format(request.units), address: request.address, reference: request.reference }[b.dataset.copy];
+    navigator.clipboard.writeText(value).then(() => message(T.copied, 'info'), () => message(value, 'info'));
+  }
+  if (act === 'next') go(currency !== 'eth' || session ? 3 : 2);
+  if (act === 'declare') { request.done = true; go(4); }
   if (act === 'back') go(1);
   if (act === 'pay') pay();
   if (act === 'close') dlg.close();
@@ -453,7 +585,8 @@ dlg.onclick = (e) => {
 };
 // While a wallet has a payment open, closing would hide its outcome.
 dlg.addEventListener('cancel', (e) => { if (busy) e.preventDefault(); });
-dlg.addEventListener('close', () => { run++; accounts = null; pairing = null; busy = false; });
+dlg.addEventListener('change', (e) => { if (e.target.name === 'coin') choose(e.target.value, '#checkout'); });
+dlg.addEventListener('close', () => { run++; watchRun++; accounts = null; pairing = null; busy = false; });
 
 function renderWalletButton() {
   $('wallet-text').textContent = session ? short(session.address) : T.connect;
@@ -541,4 +674,5 @@ document.querySelectorAll('#nav a').forEach((a) => sectionWatch.observe(document
 new IntersectionObserver(([e]) => document.querySelector('.site-head').classList.toggle('raised', !e.isIntersecting)).observe(document.querySelector('.soon-bar'));
 
 applyLanguage();
+refreshOpen();
 }

@@ -13,9 +13,9 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=337bfca5">
 <link rel="stylesheet" href="css/1-tokens.css?v=490c5e91">
 <link rel="stylesheet" href="css/2-atoms.css?v=be2a1a03">
-<link rel="stylesheet" href="css/3-molecules.css?v=53ce950f">
-<link rel="stylesheet" href="css/4-organisms.css?v=34833930">
-<link rel="stylesheet" href="css/5-templates.css?v=38c31549">
+<link rel="stylesheet" href="css/3-molecules.css?v=fe4b670f">
+<link rel="stylesheet" href="css/4-organisms.css?v=c1b628e3">
+<link rel="stylesheet" href="css/5-templates.css?v=8995e984">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -27,9 +27,14 @@
   <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M21 18v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1h-9a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2zm-9-2h10V8H12zm4-2.500a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3z"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M19 6.410 17.590 5 12 10.590 6.410 5 5 6.410 10.590 12 5 17.590 6.410 19 12 13.410 17.590 19 19 17.590 13.410 12z"/></symbol>
   <symbol id="i-swap" viewBox="0 0 24 24"><path d="M6.990 11 3 15l3.990 4v-3H14v-2H6.990zM21 9l-3.990-4v3H10v2h7.010v3z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 1 3 5v6c0 5.550 3.840 10.740 9 12 5.160-1.260 9-6.450 9-12V5zm-2 16-4-4 1.410-1.410L10 14.170l6.590-6.590L18 9z"/></symbol>
+  <symbol id="c-eth" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#4e67d8"/><path fill="#fff" d="m12 4-4.800 8L12 14.800l4.800-2.800zM7.200 13.300 12 20l4.800-6.700L12 16.100z"/></symbol>
+  <symbol id="c-btc" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#f7931a"/><path fill="#fff" transform="translate(3.400 3.400) scale(.72)" d="M17.060 11.570c.59-.69.94-1.590.94-2.570 0-1.860-1.270-3.430-3-3.870V3h-2v2h-2V3H9v2H6v2h2v10H6v2h3v2h2v-2h2v2h2v-2c2.210 0 4-1.790 4-4 0-1.450-.78-2.730-1.940-3.430zM10 7h4a2 2 0 0 1 0 4h-4zm5 10h-5v-4h5a2 2 0 0 1 0 4z"/></symbol>
+  <symbol id="c-zec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="12" fill="#f4b728"/><path fill="#1b1b1b" d="M11 5h2v2h3.600v2.400L10.500 15h6.100v2H13v2h-2v-2H7.400v-2.400L13.500 9H7.400V7H11z"/></symbol>
 </svg>
 <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
-<p class="soon-bar" data-i18n="soonBar">Coming soon. Bookings aren’t open yet, so you can preview the checkout with test ETH, which has no value.</p>
+<p class="soon-bar" data-i18n="soonBar">Coming soon. Bookings aren’t open yet, so you can preview the checkout with test coins, which have no value.</p>
 
 <header class="site-head">
   <a class="brand" href="#top" aria-label="AB&amp;T Airlines">
@@ -102,10 +107,11 @@
 
 <section class="band pay" id="pay">
   <div>
-    <h2 data-i18n="payTitle">Pay from the wallet you already use</h2>
-    <p data-i18n="payText">Fares are paid in ETH on Sepolia, Ethereum’s test network. Test ETH is free from a faucet and has no value, so you can try the whole checkout without spending anything.</p>
+    <h2 data-i18n="payTitle">Pay in Ethereum, Bitcoin or Zcash</h2>
+    <p data-i18n="payText">Pick a currency to see how it works, or to use it for your booking. Until bookings open, every payment uses free test coins with no value.</p>
+    <div id="pay-picker"></div>
   </div>
-  <div class="wallets">
+  <div class="wallets" id="pay-eth">
     <article class="card">
       <h3>Ledger</h3>
       <p data-i18n="ledgerText">Your keys stay on the device, and you approve the amount and address on its screen.</p>
@@ -128,6 +134,7 @@
       <button class="btn line" type="button" data-connect="browser" data-i18n="connectBrowser">Connect browser wallet</button>
     </article>
   </div>
+  <div class="wallets" id="pay-coin" hidden></div>
 </section>
 
 <section class="band about" id="about">
@@ -197,7 +204,8 @@
 <script src="vendor/leaflet/leaflet.js?v=db49d009"></script>
 <script src="js/land.js?v=abe8748b"></script>
 <script src="js/wallet.bundle.js?v=b7feb4ac"></script>
-<script src="js/i18n.js?v=c80a7b37"></script>
-<script src="js/app.js?v=8f8254ae"></script>
+<script src="js/coins.bundle.js?v=4dddf9d8"></script>
+<script src="js/i18n.js?v=33647866"></script>
+<script src="js/app.js?v=9d070d7a"></script>
 </body>
 </html>

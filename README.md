@@ -21,6 +21,7 @@ Wallets need HTTPS or `localhost`; opening `index.html` directly from disk is no
 | `js/app.js` | Flights, jets, map and checkout |
 | `js/i18n.js` | Italian text, and script text in both languages |
 | `src/wallet.js` | Wallet code: MetaMask and Ledger |
+| `src/coins.js` | Bitcoin and Zcash payment requests |
 | `src/walletconnect.js` | Connection to Ledger's desktop app |
 | `js/*.bundle.js` | Built from `src/`; don't edit by hand |
 | `server/` | Server where the owner sets the receiving wallet address |
@@ -35,9 +36,13 @@ Before committing any change to CSS or JavaScript, run `npm run stamp`. It updat
 
 ## Payments
 
-Payments use Sepolia, an Ethereum test network, so the ETH has no value. The network is set in one place, at the top of `src/wallet.js`. The preview exchange rate is at the top of `js/app.js`. The receiving address comes from the [wallet settings server](server/README.md) once `WALLET_SETTINGS_URL` is set there; until then it is `DEFAULT_RECIPIENT`.
+Every payment uses a test network, so the coins have no value: Sepolia for Ethereum, Testnet4 for Bitcoin, and Zcash's testnet. Preview rates are at the top of `js/app.js` and in `src/coins.js`.
 
-There are two ways to pay with a Ledger:
+The receiving addresses come from the [wallet settings server](server/README.md) at `WALLET_SETTINGS_URL`, in `js/app.js`. Bitcoin and Zcash show as opening soon until they have an address there.
+
+Bitcoin and Zcash payments are made by QR code from the visitor's own wallet. Each request has a slightly different amount, and the page looks for exactly that amount, through mempool.space for Bitcoin and Cipherscan for transparent Zcash addresses. Shielded Zcash payments can't be seen from outside, so the visitor confirms those and the reference in the memo identifies them in the owner's wallet. These checks run in the visitor's browser: before real tickets are sold, a server must confirm payments.
+
+There are two ways to pay in Ethereum with a Ledger:
 
 - **By USB**, in Chrome, Edge or Opera on a computer. Unlock the device, open the Ethereum app, and close Ledger's desktop app.
 - **Through Ledger's desktop app**, in any browser, using WalletConnect. Any Ethereum account can connect; paying needs an Ethereum Sepolia account, because the site never requests real ETH. The WalletConnect project ID is at the top of `js/app.js`; its allowed domains are managed at https://dashboard.reown.com.

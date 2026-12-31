@@ -12,4 +12,4 @@ body { padding-bottom: calc(var(--nav-bar) + var(--safe-b)); }
 .about p { margin: var(--s4) 0 var(--s6); max-width: 34em; }
 @media (min-width: 840px) { .about { grid-template-columns: 1fr 1.4fr; gap: 40px; } }
 
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; animation: none !important; } }

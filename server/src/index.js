@@ -1,9 +1,9 @@
-// Holds the wallet address that receives payments. Anyone can read it; changing it
-// needs the owner's passkey, which signs that exact address. There are no passwords
+// Holds the wallet addresses that receive payments, one per currency. Anyone can read them;
+// changing one needs the owner's passkey, which signs that exact currency and address. There are no passwords
 // or sign-in sessions, so there is nothing to steal and reuse.
 import { DurableObject } from 'cloudflare:workers';
 import { verifyRegistrationResponse, verifyAuthenticationResponse } from '@simplewebauthn/server';
-import { getAddress } from 'ethers/address';
+import { currencies, readAddress } from './addresses.js';
 
 const MINUTES = 5 * 60 * 1000;
 const MIN_CODE_LENGTH = 24;
@@ -30,14 +30,15 @@ export class Settings extends DurableObject {
     if (!this.kv.get('key')) this.kv.put('key', b64(crypto.getRandomValues(new Uint8Array(32))));
   }
 
-  get state() { return this.kv.get('state') ?? { version: 0, address: null, changedAt: null, passkey: null, usedCode: null }; }
+  // `addresses` maps a currency to { address, changedAt }.
+  get state() { return this.kv.get('state') ?? { version: 0, addresses: {}, passkey: null, usedCode: null }; }
 
   async fetch(request) {
     const url = new URL(request.url);
     try {
       if (request.method === 'GET' && url.pathname === '/config') {
-        const { address, changedAt, passkey } = this.state;
-        return json({ address, changedAt, hasOwner: Boolean(passkey) }, 200, { 'Access-Control-Allow-Origin': '*' });
+        const { addresses = {}, passkey } = this.state;
+        return json({ hasOwner: Boolean(passkey), addresses: Object.fromEntries(currencies.map((c) => [c, addresses[c] ?? null])) }, 200, { 'Access-Control-Allow-Origin': '*' });
       }
       const work = request.method === 'POST' && {
         '/api/enroll/start': this.enrollStart, '/api/enroll/finish': this.enrollFinish,
@@ -58,7 +59,7 @@ export class Settings extends DurableObject {
     }
   }
 
-  // The challenge a passkey signs. It covers the action, its subject (the new address),
+  // The challenge a passkey signs. It covers the action, its subject (the currency and new address),
   // an expiry and the state version. Every change raises the version, so none works twice.
   async challenge(action, subject, expires, version) {
     const key = await crypto.subtle.importKey('raw', unb64(this.kv.get('key')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -113,44 +114,44 @@ export class Settings extends DurableObject {
     return { ok: true };
   }
 
-  /* ---------- Changing the address ---------- */
+  /* ---------- Changing an address ---------- */
 
-  readAddress(value) {
-    let address;
-    try { if (!/^0x[0-9a-fA-F]{40}$/.test(value)) throw 0; address = getAddress(value); } catch { throw new Refused('badAddress'); }
-    if (/^0x0{40}$/.test(address)) throw new Refused('badAddress');
-    return address;
+  readChange({ currency, address }) {
+    try { return { currency, address: readAddress(currency, address) }; } catch (e) { throw new Refused(e.code); }
   }
 
-  async changeStart({ address: value }, url) {
-    const address = this.readAddress(value);
+  async changeStart(body, url) {
+    const { currency, address } = this.readChange(body);
     const { passkey, version } = this.state;
     if (!passkey) throw new Refused('noOwner', 409);
     const expires = Date.now() + MINUTES;
     return {
-      address, expires,
+      currency, address, expires,
       options: {
-        challenge: await this.challenge('change', address, expires, version), rpId: url.hostname,
+        challenge: await this.challenge('change', [currency, address], expires, version), rpId: url.hostname,
         allowCredentials: [{ type: 'public-key', id: passkey.id }], userVerification: 'required', timeout: MINUTES,
       },
     };
   }
 
-  async changeFinish({ address: value, expires, response }, url) {
-    const address = this.readAddress(value);
+  async changeFinish(body, url) {
+    const { currency, address } = this.readChange(body);
+    const { expires, response } = body;
     this.checkExpiry(expires);
-    const { passkey, version } = this.state;
+    const { passkey, version, addresses } = this.state;
     if (!passkey) throw new Refused('noOwner', 409);
     if (response?.id !== passkey.id) throw new Refused('passkeyRefused', 403);
-    const expectedChallenge = await this.challenge('change', address, expires, version);
+    const expectedChallenge = await this.challenge('change', [currency, address], expires, version);
     const result = await verifyAuthenticationResponse({
       response, expectedChallenge, expectedOrigin: url.origin, expectedRPID: url.hostname, requireUserVerification: true,
       credential: { id: passkey.id, publicKey: unb64(passkey.publicKey), counter: passkey.counter },
     }).catch(() => null);
     if (!result?.verified) throw new Refused('passkeyRefused', 403);
-    const changedAt = new Date().toISOString();
-    this.save(version, { address, changedAt, passkey: { ...passkey, counter: result.authenticationInfo.newCounter } });
-    return { address, changedAt };
+    this.save(version, {
+      addresses: { ...addresses, [currency]: { address, changedAt: new Date().toISOString() } },
+      passkey: { ...passkey, counter: result.authenticationInfo.newCounter },
+    });
+    return { ok: true };
   }
 
   // Nothing here waits, so no other request can slip in between the check and the write.

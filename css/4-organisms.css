@@ -122,6 +122,23 @@
 .wallets .btn + .btn { margin-top: -4px; }
 @media (min-width: 600px) { .wallets { grid-template-columns: 1fr 1fr; } .wallets .card { padding: var(--s6); } }
 
+#pay-picker { margin-top: var(--s6); }
+#pay-picker .picker { max-width: 480px; margin: 0; }
+#pay-picker legend { color: var(--on-secondary); }
+.wallets h3 { display: flex; align-items: center; gap: var(--s2); }
+.wallets h3 .coin-icon { width: 28px; height: 28px; margin: 0; }
+.wallets h3 .icon { color: var(--primary); }
+
+/* Payment by QR code */
+.request { display: grid; gap: var(--s4); align-items: center; }
+.qr { width: min(100%, 260px); margin-inline: auto; border: 1px solid var(--outline-variant); border-radius: var(--shape-m); overflow: hidden; }
+.qr svg { display: block; width: 100%; }
+.watch { display: flex; align-items: center; gap: var(--s3); margin: var(--s4) 0 var(--s3); padding: var(--s3) var(--s4); border-radius: var(--shape-m); background: var(--surface-container); color: var(--on-surface); }
+.watch:not(.still)::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--primary); animation: pulse 1.6s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .25; } }
+.request ~ .note + .note { margin-top: var(--s3); }
+@media (min-width: 600px) { .request { grid-template-columns: 220px 1fr; gap: var(--s6); } }
+
 /* Facts */
 .facts { display: grid; grid-template-columns: repeat(3, auto); gap: var(--s4); justify-content: space-between; }
 .facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
